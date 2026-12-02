@@ -1,0 +1,34 @@
+[
+  {
+    "slug": "morse-chess",
+    "name": "Morse Chess",
+    "blurb": "The club: timed games, 3D boards, Morse coins, and live seats.",
+    "href": "/chess/",
+    "kind": "chess",
+    "state": "chess"
+  },
+  {
+    "slug": "morse-legendary",
+    "name": "Morse Chess Legendary",
+    "blurb": "The Legendary skin on the same Morse Chess club and the same live games.",
+    "href": "/chessLegendary/",
+    "kind": "chess",
+    "state": "chess"
+  },
+  {
+    "slug": "morse-football",
+    "name": "Morse Football",
+    "blurb": "A football match played inside the Morse Chess club.",
+    "href": "/chess/",
+    "kind": "football",
+    "state": "football"
+  },
+  {
+    "slug": "combocraft",
+    "name": "ComboCraft",
+    "blurb": "Combine elements. Morse coins land here when a Morse Chess account is linked.",
+    "href": "/combocraft/",
+    "kind": "craft",
+    "state": "none"
+  }
+]
