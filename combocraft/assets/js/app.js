@@ -1,7 +1,7 @@
 // ComboCraft front end: routing, state, pages.
 import { sfx, sound, loadFluent, ico, iconUrl, artHtml, esc, confetti, svg, shake, burst, preloadSfx, bindClickSfx } from './fx.js?v=48';
 import { storyHtml, storyPng } from './share.js?v=43';
-import { applyMe, playChrome, bindPlayChrome, onCombineExtras, openRecipe, pageAchievements, rarityClass, shareDaily, copyInvite, dailyWin, showBadges, nameClass, nameVars } from './features.js?v=45';
+import { applyMe, playChrome, bindPlayChrome, onCombineExtras, openRecipe, pageAchievements, rarityClass, shareDaily, copyInvite, dailyWin, showBadges, nameClass, nameVars, clearHintRing } from './features.js?v=46';
 import { initBg, syncPrefs } from './bg.js?v=43';
 import { initAds, renderAdRail, hideSideAd } from './ads.js?v=46';
 import { initAuth, syncCoins, openAuth, signOut } from './auth.js?v=43';
@@ -204,9 +204,11 @@ async function pageHero() {
 // ---------------- Play (02 / 03 / 05 / 08) ----------------
 function elCard(el, extra = '') {
   const isNew = state.newIds.has(el.id) ? ' is-new' : '';
+  const hinted = (state.hintRingIds || []).some((id) => Number(id) === Number(el.id)) ? ' hint-ring' : '';
   const rar = ' ' + rarityClass(el);
-  return `<button class="el${nameClass(el.name)}${isNew}${extra}${rar}" data-id="${el.id}" style="--c:${colorOf(el)};${nameVars(el.name)}" title="${esc(el.name)}${el.tagline ? ' — ' + esc(el.tagline) : ''}${el.rarity ? ' · ' + el.rarity : ''} — Double-click or long-press for the recipe">
+  return `<button class="el${nameClass(el.name)}${isNew}${hinted}${extra}${rar}" data-id="${el.id}" style="--c:${colorOf(el)};${nameVars(el.name)}" title="${esc(el.name)}${el.tagline ? ' — ' + esc(el.tagline) : ''}${el.rarity ? ' · ' + el.rarity : ''} — Double-click or long-press for the recipe">
     ${el.mineFirst ? '<span class="star" title="Your First Discovery">⭐</span>' : ''}
+    ${hinted ? '<span class="hint-gold" aria-hidden="true"></span>' : ''}
     <span class="i">${ico(el.emoji)}</span><span class="n">${esc(el.name)}</span></button>`;
 }
 
@@ -271,7 +273,7 @@ async function pagePlay() {
   renderStrip();
   renderSlots();
   renderRecent();
-  bindPlayChrome({ api, toast, state, go, openRecipe });
+  bindPlayChrome({ api, toast, state, go, openRecipe, renderStrip });
   renderAdRail(document.getElementById('playAds'));
   window.__ccClashMod?.mountPlayActivity?.();
   if (state.lastResult && state.slots[0] && state.slots[1]) showResult(state.lastResult, false);
@@ -420,6 +422,7 @@ function renderRecent() {
 }
 function pickElement(el, slotIndex = null) {
   if (state.busy) return;
+  clearHintRing(state, el.id);
   if (state.slots[0] && state.slots[1]) {
     state.slots = [null, null];
     clearResult();
