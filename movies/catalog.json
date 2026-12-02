@@ -1,0 +1,14 @@
+{
+  "titles": [],
+  "live": {
+    "headline": "",
+    "playbackUrl": "",
+    "onAir": false
+  },
+  "narration": {
+    "name": "Lamp",
+    "role": "Booth",
+    "audioUrl": ""
+  },
+  "cameras": {}
+}
