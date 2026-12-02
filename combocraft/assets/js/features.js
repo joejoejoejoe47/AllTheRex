@@ -106,7 +106,7 @@ export function playChrome(state) {
     </div>`;
 }
 
-export function bindPlayChrome({ api, toast, state, go, openRecipe }) {
+export function bindPlayChrome({ api, toast, state, go, openRecipe, renderStrip }) {
   const hint = $('#hintBtn');
   if (hint) hint.onclick = async () => {
     try {
@@ -115,7 +115,7 @@ export function bindPlayChrome({ api, toast, state, go, openRecipe }) {
       hint.textContent = 'Hint · ' + (state.hints.left ?? 0);
       hint.disabled = (state.hints.left ?? 0) <= 0;
       toast(`Try ${d.a.name} + ${d.b.name} — ${d.tease || 'it makes something new!'}`);
-      flashElements([d.a.id, d.b.id]);
+      showHintRings([d.a?.id, d.b?.id], state, renderStrip);
       if (d.badges) showBadges(d.badges, toast);
     } catch (e) {
       toast(e.message);
@@ -189,15 +189,71 @@ function announceAutoDaily(state, toast) {
   }
 }
 
-function flashElements(ids) {
-  ids.forEach((id) => {
-    const el = document.querySelector(`#strip .el[data-id="${id}"]`);
-    if (el) {
-      el.classList.add('hint-flash');
-      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      setTimeout(() => el.classList.remove('hint-flash'), 2200);
-    }
+function showHintRings(ids, state, renderStrip) {
+  const next = [...new Set((ids || []).map((id) => Number(id)).filter((id) => id > 0))];
+  state.hintRingIds = next;
+  const missing = next.some((id) => !document.querySelector(`#strip .el[data-id="${id}"]`));
+  if (missing && state.filter) {
+    state.filter = '';
+    const inp = document.querySelector('#elSearch');
+    if (inp) inp.value = '';
+  }
+  if (typeof renderStrip === 'function') renderStrip();
+  requestAnimationFrame(() => {
+    const cards = next.map((id) => document.querySelector(`#strip .el[data-id="${id}"]`)).filter(Boolean);
+    const hidden = cards.find((el) => !isCardMostlyVisible(el)) || cards[0];
+    if (hidden) scrollHintCard(hidden);
   });
+}
+
+function isCardMostlyVisible(el) {
+  const box = el.closest('.el-section') || el.closest('#strip') || el.parentElement;
+  if (!box) return true;
+  const br = el.getBoundingClientRect();
+  const bb = box.getBoundingClientRect();
+  const w = Math.min(br.right, bb.right) - Math.max(br.left, bb.left);
+  const h = Math.min(br.bottom, bb.bottom) - Math.max(br.top, bb.top);
+  return w > br.width * 0.6 && h > br.height * 0.6;
+}
+
+function scrollHintCard(el) {
+  const section = el.closest('.el-section');
+  const strip = el.closest('#strip');
+  const box = (section && section.scrollHeight > section.clientHeight + 4) ? section
+    : (strip && strip.scrollWidth > strip.clientWidth + 4) ? strip
+    : null;
+  if (!box) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    return;
+  }
+  const br = el.getBoundingClientRect();
+  const bb = box.getBoundingClientRect();
+  const pad = 16;
+  if (box.scrollHeight > box.clientHeight + 4) {
+    let next = box.scrollTop;
+    if (br.bottom > bb.bottom - pad) next += br.bottom - (bb.bottom - pad);
+    else if (br.top < bb.top + pad) next -= (bb.top + pad) - br.top;
+    box.scrollTo({ top: Math.max(0, next), behavior: 'smooth' });
+  }
+  if (box.scrollWidth > box.clientWidth + 4) {
+    let next = box.scrollLeft;
+    if (br.right > bb.right - pad) next += br.right - (bb.right - pad);
+    else if (br.left < bb.left + pad) next -= (bb.left + pad) - br.left;
+    box.scrollTo({ left: Math.max(0, next), behavior: 'smooth' });
+  }
+}
+
+export function clearHintRing(state, id) {
+  if (!Array.isArray(state.hintRingIds) || !state.hintRingIds.length) return;
+  if (id == null) state.hintRingIds = [];
+  else {
+    const n = Number(id);
+    state.hintRingIds = state.hintRingIds.filter((x) => Number(x) !== n);
+  }
+  const sel = id == null ? '#strip .el.hint-ring' : `#strip .el.hint-ring[data-id="${id}"]`;
+  document.querySelectorAll(sel).forEach((n) => n.classList.remove('hint-ring'));
+  const leftover = document.querySelector('#strip .el.hint-ring');
+  if (leftover) requestAnimationFrame(() => scrollHintCard(leftover));
 }
 
 export function onCombineExtras(res, { state, toast, shake, burst }) {
