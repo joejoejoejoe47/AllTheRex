@@ -21,7 +21,7 @@ function morse_media_types() {
 // which lets Cloudflare cache the file at the edge.
 $id = strtolower(isset($_GET["id"]) ? (string) $_GET["id"] : "");
 $thumb = isset($_GET["t"]);
-if ($id === "" && preg_match("~media\\.php/([a-fA-F0-9-]{36})(\\.t)?\\.[a-z0-9]+~", isset($_SERVER["REQUEST_URI"]) ? $_SERVER["REQUEST_URI"] : "", $m)) {
+if ($id === "" && preg_match("~media\\.php/([a-fA-F0-9-]{36})(\\.t)?\\.[a-z0-9]+~", (isset($_SERVER["REQUEST_URI"]) ? $_SERVER["REQUEST_URI"] : "") . " media.php" . (isset($_SERVER["PATH_INFO"]) ? $_SERVER["PATH_INFO"] : "") . " media.php" . (isset($_SERVER["ORIG_PATH_INFO"]) ? $_SERVER["ORIG_PATH_INFO"] : ""), $m)) {
   $id = strtolower($m[1]);
   $thumb = !empty($m[2]);
 }
