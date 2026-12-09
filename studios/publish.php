@@ -37,7 +37,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
   exit;
 }
 $raw = file_get_contents("php://input");
-if ($raw === false || strlen($raw) > 12000000) {
+if ($raw === false || strlen($raw) > 99000000) {
   http_response_code(413);
   echo json_encode(["error" => "too big"]);
   exit;
