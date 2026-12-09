@@ -1,6 +1,12 @@
 # Secrets: never commit database credentials
 config.php
 
+# Morse Studios: local accounts, shelf overrides, booth lines, owner config
+movies/config.php
+movies/data/*
+!movies/data/.gitkeep
+movies/data/**/*.sqlite
+
 # macOS resource-fork junk
 ._*
 .DS_Store

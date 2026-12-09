@@ -1,0 +1,43 @@
+name: Deploy Morse Studios to Plesk
+
+# Uploads movies/ so it is served at https://alltherex.com/movies/
+# Does not upload movies/config.php or movies/data/ (accounts, shelf, booth lines).
+# Does not delete files already on the server, so a saved shelf survives the next deploy.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "movies/**"
+      - ".github/workflows/deploy-movies.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-movies
+  cancel-in-progress: false
+
+jobs:
+  ftp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload movies/
+        env:
+          FTP_HOST: ${{ secrets.PLESK_FTP_HOST }}
+          FTP_USER: ${{ secrets.PLESK_FTP_USER }}
+          FTP_PASS: ${{ secrets.PLESK_FTP_PASSWORD }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp
+          lftp -u "$FTP_USER","$FTP_PASS" -e "set ftp:ssl-allow no; set ftp:use-site-chmod no; set net:max-retries 3; set cmd:fail-exit yes; mirror -R --no-perms --verbose --exclude-glob config.php --exclude-glob data --exclude-glob data/** --exclude-glob dev-router.php --exclude-glob '*.sqlite' --exclude-glob ._* movies movies; bye" "$FTP_HOST"
+      - name: Smoke test
+        run: |
+          sleep 8
+          code=$(curl -s -o /tmp/movies.html -w '%{http_code}' -m 30 "https://alltherex.com/movies/?smoke=$GITHUB_RUN_ID")
+          echo "page $code"
+          [ "$code" = "200" ]
+          grep -q "Morse Studios" /tmp/movies.html
+          asset=$(grep -oE 'assets/style\.css\?v=[0-9]+' /tmp/movies.html | head -1)
+          acode=$(curl -s -o /dev/null -w '%{http_code}' -m 30 "https://alltherex.com/movies/$asset")
+          echo "$asset $acode"
+          [ "$acode" = "200" ]
