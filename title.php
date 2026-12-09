@@ -18,6 +18,7 @@ if (empty($it['image_url']) && (int)(q1('SELECT image_tried t FROM items WHERE i
     $it = catalog_get($id, $u ? (int)$u['id'] : null) ?? $it;
 }
 
+$tracks = $it['category'] === 'album' ? rex_album_tracks($id) : [];
 $similar = rec_related($id, 8, $u ? (int)$u['id'] : null);
 $dist = array_fill(1, 5, 0);
 foreach (q('SELECT rating, COUNT(*) AS c FROM ratings WHERE item_id = ? GROUP BY rating', [$id]) as $r) {
@@ -34,6 +35,13 @@ page_head($it['title'], $it['category']);
     <p class="crumb"><a href="<?= e(url('browse.php?cat=' . $it['category'])) ?>"><?= e(REX_CATEGORIES[$it['category']]) ?></a></p>
     <h1><?= e($it['title']) ?></h1>
     <p class="meta big"><?= $it['creator'] !== '' ? e(REX_CREATOR[$it['category']]) . ': ' . e($it['creator']) : '' ?><?= ($it['creator'] !== '' && $it['year']) ? ' · ' : '' ?><?= $it['year'] ? (int)$it['year'] : '' ?></p>
+
+    <?php if ($tracks): ?>
+    <div class="tracks">
+      <h2 class="sec small">Track list</h2>
+      <ol><?php foreach ($tracks as $tn): ?><li><?= e((string)$tn) ?></li><?php endforeach; ?></ol>
+    </div>
+    <?php endif; ?>
 
     <div class="scorebox">
       <div class="score"><b><?= e(fmt_avg($it['avg'])) ?></b><span>/ 5</span></div>

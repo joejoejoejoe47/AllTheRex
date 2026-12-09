@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Not needed on the server; safe to leave out of deployment.
  */
 define('REX_ROOT', dirname(__DIR__));
-foreach (['db', 'schema', 'helpers', 'auth', 'images', 'catalog', 'recommender', 'lookup', 'seed'] as $f) {
+foreach (['db', 'schema', 'helpers', 'auth', 'images', 'catalog', 'recommender', 'lookup', 'tracks', 'seed'] as $f) {
     require REX_ROOT . "/lib/$f.php";
 }
 mb_internal_encoding('UTF-8');
@@ -314,6 +314,28 @@ echo "Amazon links\n";
 $al = amazon_url(['category' => 'book', 'title' => 'North & South', 'creator' => 'John Jakes']);
 check('amazon link is a search ending with the affiliate tag', str_starts_with($al, 'https://www.amazon.com/s?k=North%20%26%20South%20John%20Jakes') && str_ends_with($al, '&tag=movierecs-20'));
 check('amazon link picks the right department', str_contains(amazon_url(['category' => 'album', 'title' => 'X', 'creator' => '']), 'i=music'));
+
+echo "Album track lists\n";
+[$tid] = add_item('album', 'Discover America', 'Van Dyke Parks', '1972', null, false);
+$calls = 0;
+$GLOBALS['REX_HTTP'] = function (string $url) use (&$calls) {
+    $calls++;
+    if (str_contains($url, 'search/album')) { return '{"data":[{"id":77,"title":"Discover America","artist":{"name":"Van Dyke Parks"}}]}'; }
+    if (str_contains($url, '/album/77/tracks')) { return '{"data":[{"title":"Included Out"},{"title":"John Jones"},{"title":"The Four Mills Brothers"}]}'; }
+    return '{}';
+};
+$tr = rex_album_tracks($tid);
+check('track list is fetched in album order', $tr === ['Included Out', 'John Jones', 'The Four Mills Brothers']);
+$before = $calls;
+check('track list is cached (no second lookup)', rex_album_tracks($tid) === $tr && $calls === $before);
+[$mid] = add_item('movie', 'Some Film', 'X', '2000', null, false);
+check('movies have no track list', rex_album_tracks($mid) === []);
+[$aid2] = add_item('album', 'Offline Album', 'Nobody', '1999', null, false);
+$GLOBALS['REX_HTTP'] = fn($u) => null;
+check('network failure => empty and retried later', rex_album_tracks($aid2) === [] && (int)q1('SELECT tracks_tried t FROM items WHERE id=?', [$aid2])['t'] === 0);
+$GLOBALS['REX_HTTP'] = fn($u) => '{"data":[]}';
+check('nothing found => marked tried', rex_album_tracks($aid2) === [] && (int)q1('SELECT tracks_tried t FROM items WHERE id=?', [$aid2])['t'] === 1);
+unset($GLOBALS['REX_HTTP']);
 
 echo "Upgrading an older database\n";
 $old = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);

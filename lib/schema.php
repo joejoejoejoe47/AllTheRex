@@ -25,6 +25,8 @@ function rex_schema(string $driver): array
                 year INTEGER NULL,
                 image_url TEXT NULL,
                 image_tried INTEGER NOT NULL DEFAULT 0,
+                tracks TEXT NULL,
+                tracks_tried INTEGER NOT NULL DEFAULT 0,
                 seed_rank INTEGER NULL,
                 dedupe_key TEXT NOT NULL UNIQUE,
                 created_by INTEGER NULL,
@@ -75,6 +77,8 @@ function rex_schema(string $driver): array
             year SMALLINT UNSIGNED NULL,
             image_url VARCHAR(500) NULL,
             image_tried TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            tracks MEDIUMTEXT NULL,
+            tracks_tried TINYINT UNSIGNED NOT NULL DEFAULT 0,
             seed_rank INT UNSIGNED NULL,
             dedupe_key CHAR(40) NOT NULL,
             created_by INT UNSIGNED NULL,
@@ -141,5 +145,11 @@ function rex_migrate(PDO $pdo, string $driver): void
     }
     if (!in_array('image_tried', $cols, true)) {
         $pdo->exec($driver === 'sqlite' ? 'ALTER TABLE items ADD COLUMN image_tried INTEGER NOT NULL DEFAULT 0' : 'ALTER TABLE items ADD COLUMN image_tried TINYINT UNSIGNED NOT NULL DEFAULT 0');
+    }
+    if (!in_array('tracks', $cols, true)) {
+        $pdo->exec($driver === 'sqlite' ? 'ALTER TABLE items ADD COLUMN tracks TEXT NULL' : 'ALTER TABLE items ADD COLUMN tracks MEDIUMTEXT NULL');
+    }
+    if (!in_array('tracks_tried', $cols, true)) {
+        $pdo->exec($driver === 'sqlite' ? 'ALTER TABLE items ADD COLUMN tracks_tried INTEGER NOT NULL DEFAULT 0' : 'ALTER TABLE items ADD COLUMN tracks_tried TINYINT UNSIGNED NOT NULL DEFAULT 0');
     }
 }

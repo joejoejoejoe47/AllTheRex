@@ -165,3 +165,9 @@ fieldset.seg input:focus-visible + span { outline: 2px solid var(--accent); outl
 .result .meta { color: var(--muted); font-size: .9rem; }
 .result form { margin: 0; }
 .manual { margin-top: 2rem; max-width: 720px; }
+
+.tracks { margin: .9rem 0 1.1rem; }
+.tracks h2.sec { margin: 0 0 .4rem; font-size: 1rem; }
+.tracks ol { margin: 0; padding-left: 1.6rem; columns: 2 16rem; column-gap: 2rem; font-size: .95rem; line-height: 1.55; }
+.tracks li { break-inside: avoid; padding-left: .2rem; }
+.tracks li::marker { color: var(--muted); }
