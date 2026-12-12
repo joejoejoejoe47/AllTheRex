@@ -37,21 +37,33 @@ foreach ($commodities as $c) {
     ];
 }
 
-// History for the chart (last 200 points)
-$history = $pdo->query("
+// History for the charts: every point from the last 7 days, then one point per day (the last of that day) before that.
+$raw = array_reverse($pdo->query("
     SELECT value_usd, computed_at, detail_json FROM umu_value_history
-    ORDER BY computed_at DESC LIMIT 200
-")->fetchAll();
-$history = array_reverse($history);
+    ORDER BY computed_at DESC LIMIT 6000
+")->fetchAll());
+$cut = date('Y-m-d H:i:s', time() - 7 * 86400);
+$perDay = [];
+$history = [];
+foreach ($raw as $h) {
+    if ($h['computed_at'] >= $cut) {
+        $history[] = $h;
+    } else {
+        $perDay[substr($h['computed_at'], 0, 10)] = $h;     // later rows overwrite earlier ones of the same day
+    }
+}
+$history = array_merge(array_values($perDay), $history);
 
 $chartLabels = array_map(fn($h) => $h['computed_at'], $history);
 $chartValues = array_map(fn($h) => (float) $h['value_usd'], $history);
 $stackSets = [];
+$priceSets = [];
 foreach ($rows as $r) {
-    $stackSets[] = ['slug' => $r['slug'], 'name' => $r['name'], 'data' => array_map(function ($h) use ($r) {
-        $d = json_decode((string) $h['detail_json'], true);
-        return isset($d[$r['slug']]['contribution_usd']) ? (float) $d[$r['slug']]['contribution_usd'] : null;
-    }, $history)];
+    $details = array_map(fn($h) => json_decode((string) $h['detail_json'], true), $history);
+    $stackSets[] = ['slug' => $r['slug'], 'name' => $r['name'], 'data' => array_map(
+        fn($d) => isset($d[$r['slug']]['contribution_usd']) ? (float) $d[$r['slug']]['contribution_usd'] : null, $details)];
+    $priceSets[] = ['slug' => $r['slug'], 'name' => $r['name'], 'data' => array_map(
+        fn($d) => isset($d[$r['slug']]['price_per_unit']) ? (float) $d[$r['slug']]['price_per_unit'] : null, $details)];
 }
 
 $hasData = $umuValue > 0;
@@ -186,6 +198,10 @@ $hasData = $umuValue > 0;
 
   #chart-wrap{height:260px;}
   #chart-wrap2{height:300px;}
+  #chart-wrap3{height:320px;}
+  .range{display:flex;gap:8px;margin:0 0 14px;}
+  .range button{background:var(--panel);color:var(--muted);border:1px solid var(--panel-line);border-radius:999px;padding:6px 14px;font:500 12px 'IBM Plex Mono',monospace;cursor:pointer;}
+  .range button.on{color:var(--bg);background:var(--brass);border-color:var(--brass);}
 
   .note{
     font-size:12.5px;
@@ -279,6 +295,10 @@ $hasData = $umuValue > 0;
     <p class="note">Prices are free, ~15-minute-delayed front-month futures quotes from Yahoo Finance (Stooq as a backup), converted to each basket unit. Water has no market, so its price is set by hand. The value is recalculated every time prices are fetched.</p>
   </div>
 
+  <div class="range" id="range" role="group" aria-label="Time range">
+    <button data-days="30">1M</button><button data-days="90">3M</button><button data-days="180">6M</button><button data-days="0" class="on">All</button>
+  </div>
+
   <div class="panel">
     <h2>UMU value in USD over time</h2>
     <div id="chart-wrap"><canvas id="umuChart"></canvas></div>
@@ -290,60 +310,78 @@ $hasData = $umuValue > 0;
     <p class="note">Stacked: the height is the UMU value, split by how many dollars of it each commodity accounts for.</p>
   </div>
 
+  <div class="panel">
+    <h2>Commodity prices over time</h2>
+    <div id="chart-wrap3"><canvas id="priceChart"></canvas></div>
+    <p class="note">Each line is that commodity's price, shown as the change since the start of the range (0% = where it began), so gold, oil and corn can be compared on one scale. Hover for the actual price per basket unit.</p>
+  </div>
+
   <footer>
     UMU is a proposed fully-backed commodity currency. Prices shown are derived from futures markets and are illustrative, not an offer or redemption guarantee.
   </footer>
 </div>
 
 <script>
-const ctx = document.getElementById('umuChart');
-new Chart(ctx, {
-  type: 'line',
-  data: {
-    labels: <?= json_encode($chartLabels) ?>,
-    datasets: [{
-      label: 'UMU (USD)',
-      data: <?= json_encode($chartValues) ?>,
-      borderColor: '#C9A227',
-      backgroundColor: 'rgba(201,162,39,0.08)',
-      borderWidth: 2,
-      pointRadius: 0,
-      tension: 0.25,
-      fill: true,
-    }]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: {
-      x: { ticks: { color: '#8B9199', maxTicksLimit: 6 }, grid: { color: '#2A2F34' } },
-      y: { ticks: { color: '#8B9199' }, grid: { color: '#2A2F34' } }
-    }
-  }
-});
-
+const labels   = <?= json_encode($chartLabels) ?>;
+const values   = <?= json_encode($chartValues) ?>;
 const stackSets = <?= json_encode($stackSets) ?>;
-const palette = <?= json_encode($colors) ?>;
-new Chart(document.getElementById('stackChart'), {
-  type: 'line',
-  data: {
-    labels: <?= json_encode($chartLabels) ?>,
-    datasets: stackSets.map((s, i) => ({
-      label: s.name, data: s.data, stack: 'umu', fill: true, pointRadius: 0, borderWidth: 1,
-      borderColor: palette[i % palette.length], backgroundColor: palette[i % palette.length] + 'CC', tension: 0.2, spanGaps: true,
-    }))
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    interaction: { mode: 'index', intersect: false },
-    plugins: { legend: { labels: { color: '#8B9199', boxWidth: 10 } } },
-    scales: {
-      x: { ticks: { color: '#8B9199', maxTicksLimit: 6 }, grid: { color: '#2A2F34' } },
-      y: { stacked: true, ticks: { color: '#8B9199' }, grid: { color: '#2A2F34' } }
-    }
-  }
-});
+const priceSets = <?= json_encode($priceSets) ?>.filter(s => new Set(s.data.filter(v => v !== null)).size > 1);   // skip flat, hand-set prices (water)
+const palette  = <?= json_encode($colors) ?>;
+const axis = { ticks: { color: '#8B9199', maxTicksLimit: 6 }, grid: { color: '#2A2F34' } };
+const fmtDay = l => l.slice(0, 10);
+
+function sliceFrom(days) {
+  if (!days) return 0;
+  const cut = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+  const i = labels.findIndex(l => l.slice(0, 10) >= cut);
+  return i < 0 ? 0 : i;
+}
+function indexed(arr, start) {            // % change vs the first real value in the range
+  const base = arr.slice(start).find(v => v !== null && v > 0);
+  return arr.slice(start).map(v => (v === null || !base) ? null : (v / base - 1) * 100);
+}
+
+const charts = {};
+function build(start) {
+  const L = labels.slice(start).map(fmtDay);
+  const lineOpts = (extra = {}) => ({
+    responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, ...extra,
+  });
+  Object.values(charts).forEach(c => c.destroy());
+
+  charts.umu = new Chart(document.getElementById('umuChart'), {
+    type: 'line',
+    data: { labels: L, datasets: [{ label: 'UMU (USD)', data: values.slice(start), borderColor: '#C9A227',
+      backgroundColor: 'rgba(201,162,39,0.08)', borderWidth: 2, pointRadius: 0, tension: 0.25, fill: true }] },
+    options: lineOpts({ plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => '$' + c.parsed.y.toFixed(4) } } },
+      scales: { x: axis, y: { ticks: { color: '#8B9199' }, grid: { color: '#2A2F34' } } } }),
+  });
+
+  charts.stack = new Chart(document.getElementById('stackChart'), {
+    type: 'line',
+    data: { labels: L, datasets: stackSets.map((s, i) => ({ label: s.name, data: s.data.slice(start), stack: 'umu', fill: true,
+      pointRadius: 0, borderWidth: 1, borderColor: palette[i % palette.length], backgroundColor: palette[i % palette.length] + 'CC',
+      tension: 0.2, spanGaps: true })) },
+    options: lineOpts({ plugins: { legend: { labels: { color: '#8B9199', boxWidth: 10 } } },
+      scales: { x: axis, y: { stacked: true, ticks: { color: '#8B9199' }, grid: { color: '#2A2F34' } } } }),
+  });
+
+  charts.price = new Chart(document.getElementById('priceChart'), {
+    type: 'line',
+    data: { labels: L, datasets: priceSets.map((s, i) => ({ label: s.name, data: indexed(s.data, start), raw: s.data.slice(start),
+      pointRadius: 0, borderWidth: 2, borderColor: palette[i % palette.length], backgroundColor: palette[i % palette.length],
+      tension: 0.2, spanGaps: true })) },
+    options: lineOpts({ plugins: { legend: { labels: { color: '#8B9199', boxWidth: 10 } },
+        tooltip: { callbacks: { label: c => c.dataset.label + ': ' + (c.parsed.y >= 0 ? '+' : '') + c.parsed.y.toFixed(1) + '%  ($' + Number(c.dataset.raw[c.dataIndex]).toFixed(4) + ')' } } },
+      scales: { x: axis, y: { ticks: { color: '#8B9199', callback: v => v + '%' }, grid: { color: '#2A2F34' } } } }),
+  });
+}
+
+document.querySelectorAll('#range button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#range button').forEach(x => x.classList.toggle('on', x === b));
+  build(sliceFrom(parseInt(b.dataset.days, 10)));
+}));
+build(0);
 </script>
 </body>
 </html>
