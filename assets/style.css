@@ -172,9 +172,12 @@ fieldset.seg input:focus-visible + span { outline: 2px solid var(--accent); outl
 .tracks li { break-inside: avoid; padding-left: .2rem; }
 .tracks li::marker { color: var(--muted); }
 
-.appgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; margin: 1.2rem 0 2rem; }
-.apptile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .35rem; padding: 1rem .7rem; background: var(--card, rgba(255,255,255,.04)); border: 1px solid var(--line); border-radius: 14px; color: var(--text); transition: transform .12s, border-color .12s; }
-.apptile:hover { transform: translateY(-2px); border-color: var(--accent); text-decoration: none; }
-.appicon { width: 76px; height: 76px; border-radius: 20px; display: grid; place-items: center; font-size: 2.4rem; background: linear-gradient(145deg, hsl(var(--h) 65% 48%), hsl(calc(var(--h) + 40) 60% 28%)); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
-.apptitle { font-weight: 600; line-height: 1.25; }
-.appkind { color: var(--muted); font-size: .8rem; }
+.appgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 1.6rem .6rem; margin: 1.6rem auto 2.5rem; max-width: 860px; padding: 1.8rem 1rem; border-radius: 34px; background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.07), rgba(255,255,255,.015)); border: 1px solid var(--line); }
+.apptile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .45rem; color: var(--text); -webkit-tap-highlight-color: transparent; }
+.apptile:hover { text-decoration: none; }
+.apptile:hover .appicon { transform: scale(1.06); filter: brightness(1.12); }
+.apptile:active .appicon { transform: scale(.94); }
+.appicon { width: 92px; height: 92px; border-radius: 26px; display: grid; place-items: center; font-size: 3.1rem; line-height: 1; background: linear-gradient(145deg, hsl(var(--h) 68% 54%), hsl(calc(var(--h) + 40) 62% 30%)); box-shadow: 0 6px 16px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.28); transition: transform .12s, filter .12s; }
+.apptitle { font-size: .78rem; font-weight: 600; line-height: 1.2; max-width: 96px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.appkind { display: none; }
+@media (max-width: 520px) { .appgrid { grid-template-columns: repeat(4, 1fr); gap: 1.3rem .2rem; padding: 1.3rem .4rem; border-radius: 26px; } .appicon { width: 68px; height: 68px; border-radius: 19px; font-size: 2.2rem; } .apptitle { font-size: .7rem; max-width: 74px; } }
