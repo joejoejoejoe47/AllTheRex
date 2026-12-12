@@ -171,3 +171,10 @@ fieldset.seg input:focus-visible + span { outline: 2px solid var(--accent); outl
 .tracks ol { margin: 0; padding-left: 1.6rem; columns: 2 16rem; column-gap: 2rem; font-size: .95rem; line-height: 1.55; }
 .tracks li { break-inside: avoid; padding-left: .2rem; }
 .tracks li::marker { color: var(--muted); }
+
+.appgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; margin: 1.2rem 0 2rem; }
+.apptile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .35rem; padding: 1rem .7rem; background: var(--card, rgba(255,255,255,.04)); border: 1px solid var(--line); border-radius: 14px; color: var(--text); transition: transform .12s, border-color .12s; }
+.apptile:hover { transform: translateY(-2px); border-color: var(--accent); text-decoration: none; }
+.appicon { width: 76px; height: 76px; border-radius: 20px; display: grid; place-items: center; font-size: 2.4rem; background: linear-gradient(145deg, hsl(var(--h) 65% 48%), hsl(calc(var(--h) + 40) 60% 28%)); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.apptitle { font-weight: 600; line-height: 1.25; }
+.appkind { color: var(--muted); font-size: .8rem; }

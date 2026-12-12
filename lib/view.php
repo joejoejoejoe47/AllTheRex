@@ -27,6 +27,7 @@ function page_head(string $title, string $active = ''): void
     <a href="<?= e(url('add.php')) ?>" class="<?= $active === 'add' ? 'on' : '' ?>">Add a title</a>
   </nav>
   <div class="acct">
+    <a href="<?= e(url('apps.php')) ?>" class="<?= $active === 'apps' ? 'on' : '' ?>">Apps</a>
     <?php if ($u): ?>
       <a href="<?= e(url('profile.php')) ?>" class="<?= $active === 'profile' ? 'on' : '' ?>"><?= e($u['display_name']) ?></a>
       <form method="post" action="<?= e(url('logout.php')) ?>" class="inline"><?= csrf_field() ?><button class="link">Log out</button></form>
