@@ -8,6 +8,7 @@
  * Schedule it every 30-60 minutes (Plesk > Scheduled Tasks > "Fetch a URL").
  */
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/functions.php';
 
 $cli = php_sapi_name() === 'cli';

@@ -21,7 +21,7 @@ Files in this bundle:
 
 ## 3. Configure
 
-Edit `config.php`:
+Copy `config.sample.php` to `config.php` on the server (it is not in git) and edit it:
 ```php
 define('DB_NAME', '...');
 define('DB_USER', '...');

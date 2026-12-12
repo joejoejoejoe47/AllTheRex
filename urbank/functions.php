@@ -9,6 +9,7 @@
  */
 if (!defined('DB_HOST')) {
     require_once __DIR__ . '/config.php';
+    require_once __DIR__ . '/db.php';
 }
 
 /** slug => [yahoo symbol, stooq symbol, quote unit, quoted in cents?, grams per bushel (grains only)] */
