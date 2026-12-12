@@ -1,111 +1,187 @@
 <?php
-require_once __DIR__ . '/config.php';
-
 /**
- * Low-level GET against Alpha Vantage.
+ * UMU helpers: free, keyless commodity quotes + unit conversion.
+ *
+ * Sources (no API key, no signup), tried in this order for every commodity:
+ *   1. Yahoo Finance chart endpoint  (front-month futures / spot, ~15 min delayed)
+ *   2. Stooq quote CSV               (same futures, independent backup)
+ * Water has no market: its price is the manual value in commodities.manual_price_usd.
  */
-function av_request(array $params): array {
-    $params['apikey'] = ALPHA_VANTAGE_KEY;
-    $url = ALPHA_VANTAGE_ENDPOINT . '?' . http_build_query($params);
-
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT        => 20,
-    ]);
-    $body = curl_exec($ch);
-    $err  = curl_error($ch);
-    curl_close($ch);
-
-    if ($body === false) {
-        throw new RuntimeException("cURL error calling Alpha Vantage ({$params['function']}): {$err}");
-    }
-    $data = json_decode($body, true);
-    if (!is_array($data)) {
-        throw new RuntimeException("Non-JSON response from Alpha Vantage ({$params['function']}): {$body}");
-    }
-    if (isset($data['Note']) || isset($data['Information'])) {
-        // Rate limit / entitlement messages come back as 200 OK with these keys instead of an HTTP error.
-        $msg = $data['Note'] ?? $data['Information'];
-        throw new RuntimeException("Alpha Vantage rejected the request ({$params['function']}): {$msg}");
-    }
-    return $data;
+if (!defined('DB_HOST')) {
+    require_once __DIR__ . '/config.php';
 }
 
-/**
- * Standard commodities endpoint: WTI, NATURAL_GAS, COPPER, ALUMINUM,
- * WHEAT, CORN, COTTON, SUGAR, COFFEE. Well-established, stable response shape:
- * { "name": ..., "interval": ..., "unit": ..., "data": [ {"date":..., "value":...}, ... ] }
- */
-function fetch_av_commodity(string $function, string $interval = 'daily'): array {
-    $data = av_request(['function' => $function, 'interval' => $interval]);
-
-    if (empty($data['data']) || !is_array($data['data'])) {
-        throw new RuntimeException("Unexpected response shape for {$function}: " . json_encode($data));
+/** slug => [yahoo symbol, stooq symbol, quote unit, quoted in cents?, grams per bushel (grains only)] */
+function umu_sources(): array
+{
+    $map = [
+        'gold'        => ['GC=F',  'gc.f', 'troy_oz', false, null],
+        'silver'      => ['SI=F',  'si.f', 'troy_oz', false, null],
+        'crude_oil'   => ['CL=F',  'cl.f', 'bbl',     false, null],
+        'natural_gas' => ['NG=F',  'ng.f', 'mmbtu',   false, null],
+        'copper'      => ['HG=F',  'hg.f', 'lb',      false, null],
+        'aluminum'    => ['ALI=F', null,   'tonne',   false, null],
+        'wheat'       => ['ZW=F',  'zw.f', 'bu',      true,  27215.5],
+        'corn'        => ['ZC=F',  'zc.f', 'bu',      true,  25401.2],
+        'soybeans'    => ['ZS=F',  'zs.f', 'bu',      true,  27215.5],
+        'cotton'      => ['CT=F',  'ct.f', 'lb',      true,  null],
+        'sugar'       => ['SB=F',  'sb.f', 'lb',      true,  null],
+        'coffee'      => ['KC=F',  'kc.f', 'lb',      true,  null],
+        'lumber'      => ['LBR=F', 'lb.f', '1000bf',  false, null],
+    ];
+    $alias = ['wti' => 'crude_oil', 'oil' => 'crude_oil', 'soybean' => 'soybeans', 'aluminium' => 'aluminum', 'natgas' => 'natural_gas'];
+    foreach ($alias as $a => $to) {
+        $map[$a] = $map[$to];
     }
-    $latest = $data['data'][0];
+    return $map;
+}
+
+/** unit name => [dimension, size in that dimension's base unit]. Bases: gram, barrel, bushel, board foot, MMBtu, gallon. */
+function umu_units(): array
+{
     return [
-        'value' => (float) $latest['value'],
-        'unit'  => $data['unit'] ?? '',
-        'date'  => $latest['date'] ?? null,
+        'g' => ['mass', 1.0], 'gram' => ['mass', 1.0], 'grams' => ['mass', 1.0],
+        'kg' => ['mass', 1000.0], 'kilogram' => ['mass', 1000.0],
+        'oz' => ['mass', 28.349523125], 'ounce' => ['mass', 28.349523125],
+        'troy_oz' => ['mass', 31.1034768], 'troy_ounce' => ['mass', 31.1034768], 'toz' => ['mass', 31.1034768],
+        'lb' => ['mass', 453.59237], 'pound' => ['mass', 453.59237],
+        't' => ['mass', 1000000.0], 'tonne' => ['mass', 1000000.0], 'metric_ton' => ['mass', 1000000.0], 'mt' => ['mass', 1000000.0],
+        'bbl' => ['bbl', 1.0], 'barrel' => ['bbl', 1.0], 'barrels' => ['bbl', 1.0],
+        'bu' => ['bu', 1.0], 'bushel' => ['bu', 1.0], 'bushels' => ['bu', 1.0],
+        'bf' => ['bf', 1.0], 'board_foot' => ['bf', 1.0], 'board_feet' => ['bf', 1.0], 'board-foot' => ['bf', 1.0],
+        '1000bf' => ['bf', 1000.0],
+        'mmbtu' => ['mmbtu', 1.0],
+        'gallon' => ['gal', 1.0], 'gal' => ['gal', 1.0], 'gallons' => ['gal', 1.0],
     ];
 }
 
 /**
- * GOLD_SILVER_SPOT — newly launched at the time this was written, so the exact
- * response shape wasn't verified against a live call. This tries a few plausible
- * shapes defensively. If it throws "Unrecognized GOLD_SILVER_SPOT response shape",
- * run the curl command from the README, paste the raw JSON back, and the parsing
- * below can be corrected to match exactly.
+ * USD per ONE basket unit, given a quote in USD (or cents) per quote unit.
+ * Throws if the basket unit cannot be derived from the quote unit.
  */
-function fetch_av_gold_silver(): array {
-    $data = av_request(['function' => 'GOLD_SILVER_SPOT']);
-
-    $result = [];
-
-    // Shape A: top-level "gold" / "silver" objects, e.g. {"gold": {"price":..,"unit":..,"date":..}, "silver": {...}}
-    foreach (['gold', 'silver'] as $metal) {
-        $key = null;
-        foreach ([$metal, ucfirst($metal), strtoupper($metal)] as $candidate) {
-            if (isset($data[$candidate])) { $key = $candidate; break; }
-        }
-        if ($key !== null) {
-            $entry = $data[$key];
-            $result[$metal] = [
-                'value' => (float) ($entry['price'] ?? $entry['value'] ?? 0),
-                'unit'  => $entry['unit'] ?? 'USD per troy ounce',
-                'date'  => $entry['date'] ?? $entry['updated'] ?? null,
-            ];
-        }
+function umu_to_basket_unit(float $quote, string $slug, string $basketUnit): float
+{
+    $src = umu_sources()[$slug] ?? null;
+    if (!$src) {
+        throw new RuntimeException("no free price source for '{$slug}'");
     }
-
-    // Shape B: a "data" array with a single latest row containing both fields,
-    // e.g. {"data": [{"date":.., "gold": .., "silver": ..}]}
-    if (empty($result) && !empty($data['data'][0])) {
-        $row = $data['data'][0];
-        if (isset($row['gold']) && isset($row['silver'])) {
-            $result['gold']   = ['value' => (float) $row['gold'],   'unit' => 'USD per troy ounce', 'date' => $row['date'] ?? null];
-            $result['silver'] = ['value' => (float) $row['silver'], 'unit' => 'USD per troy ounce', 'date' => $row['date'] ?? null];
-        }
+    [, , $quoteUnit, $cents, $bushelGrams] = $src;
+    $units = umu_units();
+    $bu = strtolower(trim($basketUnit));
+    if (!isset($units[$bu])) {
+        throw new RuntimeException("unknown basket unit '{$basketUnit}' for {$slug}");
     }
-
-    if (empty($result['gold']) || empty($result['silver'])) {
-        throw new RuntimeException(
-            "Unrecognized GOLD_SILVER_SPOT response shape — please run the curl test in README.md " .
-            "and share the raw JSON so parsing can be corrected. Raw response: " . json_encode($data)
-        );
+    [$bDim, $bSize] = $units[$bu];
+    [$qDim, $qSize] = $units[$quoteUnit];
+    if ($qDim === 'bu' && $bDim === 'mass' && $bushelGrams) {      // grain quoted per bushel, basket in tonnes/kg
+        $qDim = 'mass';
+        $qSize = $bushelGrams;
     }
-
-    return $result; // ['gold' => ['value','unit','date'], 'silver' => [...]]
+    if ($bDim !== $qDim) {
+        throw new RuntimeException("cannot convert {$quoteUnit} to {$basketUnit} for {$slug}");
+    }
+    $usd = $cents ? $quote / 100.0 : $quote;
+    return $usd * ($bSize / $qSize);
 }
 
-/**
- * Some Alpha Vantage commodity values are quoted in cents rather than dollars
- * (unit string contains "cent"). Normalize to USD per basket_unit.
- */
-function normalize_av_value(float $rawValue, string $unit): float {
-    if (stripos($unit, 'cent') !== false) {
-        return $rawValue / 100.0;
+function umu_http_get(string $url): ?string
+{
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
+        CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 12, CURLOPT_ENCODING => '',
+        CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; AllTheRex-UMU/1.0; +https://alltherex.com/urbank/)',
+        CURLOPT_HTTPHEADER => ['Accept: application/json,text/csv,*/*'],
+    ]);
+    $body = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    return ($body !== false && $code >= 200 && $code < 300) ? (string)$body : null;
+}
+
+/** Hook for tests: set $GLOBALS['UMU_HTTP'] = fn(string $url): ?string */
+function umu_fetch(string $url): ?string
+{
+    return isset($GLOBALS['UMU_HTTP']) ? ($GLOBALS['UMU_HTTP'])($url) : umu_http_get($url);
+}
+
+/** @return array{price:float,time:?int}|null */
+function umu_parse_yahoo_quote(?string $body): ?array
+{
+    $meta = json_decode((string)$body, true)['chart']['result'][0]['meta'] ?? null;
+    $p = $meta['regularMarketPrice'] ?? null;
+    if (!is_numeric($p) || (float)$p <= 0) {
+        return null;
     }
-    return $rawValue;
+    return ['price' => (float)$p, 'time' => isset($meta['regularMarketTime']) ? (int)$meta['regularMarketTime'] : null];
+}
+
+/** @return array{price:float,time:?int}|null */
+function umu_parse_stooq_quote(?string $body): ?array
+{
+    $lines = preg_split('/\r?\n/', trim((string)$body));
+    if (count($lines) < 2) {
+        return null;
+    }
+    $f = str_getcsv($lines[1]);                      // Symbol,Date,Time,Close
+    if (count($f) < 4 || !is_numeric($f[3]) || (float)$f[3] <= 0) {
+        return null;
+    }
+    $t = strtotime(($f[1] ?? '') . ' ' . ($f[2] ?? '') . ' UTC');
+    return ['price' => (float)$f[3], 'time' => $t ?: null];
+}
+
+/** Latest quote for a slug from the first source that answers. @return array{price:float,time:?int,provider:string} */
+function umu_latest_quote(string $slug): array
+{
+    $src = umu_sources()[$slug] ?? null;
+    if (!$src) {
+        throw new RuntimeException("no free price source for '{$slug}'");
+    }
+    $tried = [];
+    if ($src[0]) {
+        $q = umu_parse_yahoo_quote(umu_fetch('https://query1.finance.yahoo.com/v8/finance/chart/' . rawurlencode($src[0]) . '?range=1d&interval=1d'));
+        if ($q) {
+            return $q + ['provider' => 'yahoo'];
+        }
+        $tried[] = 'yahoo';
+    }
+    if ($src[1]) {
+        $q = umu_parse_stooq_quote(umu_fetch('https://stooq.com/q/l/?' . http_build_query(['s' => $src[1], 'f' => 'sd2t2c', 'h' => 1, 'e' => 'csv'])));
+        if ($q) {
+            return $q + ['provider' => 'stooq'];
+        }
+        $tried[] = 'stooq';
+    }
+    throw new RuntimeException('no quote from ' . implode(' or ', $tried ?: ['any source']));
+}
+
+/** Daily closes for charting history: [ 'YYYY-MM-DD' => close ] from Yahoo. */
+function umu_history(string $slug, string $range = '3mo'): array
+{
+    $src = umu_sources()[$slug] ?? null;
+    if (!$src || !$src[0]) {
+        return [];
+    }
+    $body = umu_fetch('https://query1.finance.yahoo.com/v8/finance/chart/' . rawurlencode($src[0]) . '?range=' . rawurlencode($range) . '&interval=1d');
+    $r = json_decode((string)$body, true)['chart']['result'][0] ?? null;
+    $ts = $r['timestamp'] ?? [];
+    $cl = $r['indicators']['quote'][0]['close'] ?? [];
+    $out = [];
+    foreach ($ts as $i => $t) {
+        if (isset($cl[$i]) && is_numeric($cl[$i]) && (float)$cl[$i] > 0) {
+            $out[gmdate('Y-m-d', (int)$t)] = (float)$cl[$i];
+        }
+    }
+    return $out;
+}
+
+/** Column names of a table (so the scripts work with whichever schema version is installed). */
+function umu_columns(PDO $pdo, string $table): array
+{
+    $cols = [];
+    foreach ($pdo->query('SHOW COLUMNS FROM `' . str_replace('`', '', $table) . '`') as $r) {
+        $cols[] = $r['Field'];
+    }
+    return $cols;
 }

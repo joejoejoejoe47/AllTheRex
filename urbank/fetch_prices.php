@@ -1,98 +1,128 @@
 <?php
 /**
- * fetch_prices.php
- * -----------------
- * Run on a schedule (cPanel > Cron Jobs). With 11 basket items pulled via 10
- * Alpha Vantage calls (GOLD_SILVER_SPOT covers gold+silver in one call), and a
- * free-tier cap of 25 requests/day, run this AT MOST TWICE A DAY.
+ * fetch_prices.php — pulls free commodity quotes (no API key), prices the UMU basket, stores a snapshot.
  *
- * CLI:  php /home/USER/urbank/fetch_prices.php
- * HTTP: https://alltherex.com/urbank/fetch_prices.php?key=YOUR_CRON_SECRET
- *       (only if CRON_SECRET is defined in config.php)
+ *   CLI:  php fetch_prices.php
+ *   HTTP: https://alltherex.com/urbank/fetch_prices.php?key=SECRET     (SECRET = CRON_SECRET or ADMIN_PASSWORD from config.php)
+ *   First run, to fill the graph with ~3 months of history:   ...?key=SECRET&backfill=1
+ * Schedule it every 30-60 minutes (Plesk > Scheduled Tasks > "Fetch a URL").
  */
-
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/functions.php';
 
-if (php_sapi_name() !== 'cli' && defined('CRON_SECRET')) {
-    if (($_GET['key'] ?? '') !== CRON_SECRET) {
+$cli = php_sapi_name() === 'cli';
+if (!$cli) {
+    header('Content-Type: text/plain; charset=utf-8');
+    $key = (string)($_GET['key'] ?? '');
+    $ok  = ($key !== '') && ((defined('CRON_SECRET') && hash_equals((string)CRON_SECRET, $key)) || hash_equals((string)ADMIN_PASSWORD, $key));
+    if (!$ok) {
         http_response_code(403);
-        exit('Forbidden');
+        exit("Forbidden: add ?key=<CRON_SECRET or ADMIN_PASSWORD from config.php>\n");
     }
 }
 
 $pdo = get_db();
-$commodities = $pdo->query('SELECT * FROM commodities WHERE active = 1 ORDER BY sort_order')->fetchAll();
+$commodities = $pdo->query('SELECT * FROM commodities WHERE active = 1 ORDER BY sort_order, id')->fetchAll();
+$priceCols = umu_columns($pdo, 'commodity_prices');
 
-$insertPrice = $pdo->prepare(
-    'INSERT INTO commodity_prices (commodity_id, price_per_basket_unit, raw_price, raw_unit, price_date, source)
-     VALUES (:commodity_id, :price, :raw_price, :raw_unit, :price_date, :source)'
-);
+function umu_store_price(PDO $pdo, array $priceCols, int $id, float $price, float $raw, string $rawUnit, ?int $time, string $source): void
+{
+    $vals = ['commodity_id' => $id, 'price_per_basket_unit' => $price, 'raw_price' => $raw, 'raw_unit' => $rawUnit,
+             'price_date' => $time ? gmdate('Y-m-d', $time) : null, 'source' => $source];
+    $vals = array_intersect_key($vals, array_flip($priceCols));
+    $pdo->prepare('INSERT INTO commodity_prices (' . implode(',', array_keys($vals)) . ') VALUES (' . implode(',', array_fill(0, count($vals), '?')) . ')')
+        ->execute(array_values($vals));
+}
 
+// ---------- history backfill (optional) ----------
+if (!empty($_GET['backfill']) || ($cli && in_array('--backfill', $argv ?? [], true))) {
+    $series = [];
+    $manual = [];
+    foreach ($commodities as $c) {
+        $slug = $c['slug'];
+        if (!isset(umu_sources()[$slug])) {                       // water or anything without a market: constant manual price
+            $manual[$slug] = (float)($c['manual_price_usd'] ?? 0);
+            continue;
+        }
+        $h = umu_history($slug, '3mo');
+        if (!$h) {
+            exit("Backfill stopped: no history for {$slug} (source unreachable). Nothing was written.\n");
+        }
+        ksort($h);
+        $series[$slug] = $h;
+    }
+    $dates = [];
+    foreach ($series as $h) { $dates += array_flip(array_keys($h)); }
+    $dates = array_keys($dates);
+    sort($dates);
+    $first = $pdo->query('SELECT MIN(computed_at) FROM umu_value_history')->fetchColumn();
+    $last = [];
+    $written = 0;
+    $ins = $pdo->prepare('INSERT INTO umu_value_history (value_usd, detail_json, computed_at) VALUES (?, ?, ?)');
+    foreach ($dates as $d) {
+        foreach ($series as $slug => $h) { if (isset($h[$d])) { $last[$slug] = $h[$d]; } }
+        if (count($last) < count($series)) { continue; }          // wait until every commodity has a price
+        if ($first && $d . ' 21:00:00' >= $first) { break; }      // never overwrite or duplicate real snapshots
+        $total = 0.0; $detail = [];
+        foreach ($commodities as $c) {
+            try {
+                $p = isset($series[$c['slug']]) ? umu_to_basket_unit($last[$c['slug']], $c['slug'], $c['basket_unit']) : $manual[$c['slug']];
+            } catch (Throwable $e) { continue; }
+            $contrib = $p * (float)$c['basket_quantity'];
+            $total += $contrib;
+            $detail[$c['slug']] = ['display_name' => $c['display_name'], 'quantity' => (float)$c['basket_quantity'], 'unit' => $c['basket_unit'],
+                                   'price_per_unit' => round($p, 6), 'contribution_usd' => round($contrib, 6), 'backfill' => true];
+        }
+        $ins->execute([$total, json_encode($detail), $d . ' 21:00:00']);
+        $written++;
+    }
+    echo "Backfilled {$written} daily points from market history.\n\n";
+}
+
+// ---------- live prices ----------
 $umuValue = 0.0;
 $breakdown = [];
 $errors = [];
-$goldSilverCache = null; // fetched once, reused for both gold and silver rows
+echo str_pad('commodity', 16) . str_pad('source', 9) . str_pad('quote', 14) . "USD per basket unit\n";
 
 foreach ($commodities as $c) {
+    $slug = $c['slug'];
     try {
-        if ($c['av_function'] === 'GOLD_SILVER_SPOT') {
-            if ($goldSilverCache === null) {
-                $goldSilverCache = fetch_av_gold_silver();
-            }
-            $metal = $c['av_field']; // 'gold' or 'silver'
-            $point = $goldSilverCache[$metal];
+        if (!isset(umu_sources()[$slug])) {                       // no market (water): manual price per basket unit
+            $per = (float)($c['manual_price_usd'] ?? 0);
+            if ($per <= 0) { throw new RuntimeException('no manual price set'); }
+            umu_store_price($pdo, $priceCols, (int)$c['id'], $per, $per, 'manual', null, 'manual');
+            $provider = 'manual'; $rawTxt = '-';
         } else {
-            $point = fetch_av_commodity($c['av_function'], $c['av_interval']);
+            $q   = umu_latest_quote($slug);
+            $per = umu_to_basket_unit($q['price'], $slug, $c['basket_unit']);
+            umu_store_price($pdo, $priceCols, (int)$c['id'], $per, $q['price'], umu_sources()[$slug][2], $q['time'], $q['provider']);
+            $provider = $q['provider']; $rawTxt = (string)$q['price'];
         }
-
-        $pricePerUnit = normalize_av_value($point['value'], $point['unit']);
-
-        $insertPrice->execute([
-            ':commodity_id' => $c['id'],
-            ':price'        => $pricePerUnit,
-            ':raw_price'    => $point['value'],
-            ':raw_unit'     => $point['unit'],
-            ':price_date'   => $point['date'],
-            ':source'       => 'alpha_vantage',
-        ]);
-
-        $contribution = $pricePerUnit * (float) $c['basket_quantity'];
+        $contribution = $per * (float)$c['basket_quantity'];
         $umuValue += $contribution;
-        $breakdown[$c['slug']] = [
-            'display_name'     => $c['display_name'],
-            'quantity'         => (float) $c['basket_quantity'],
-            'unit'             => $c['basket_unit'],
-            'price_per_unit'   => round($pricePerUnit, 6),
-            'contribution_usd' => round($contribution, 6),
-        ];
-
-        // Be polite to the API between calls (skip the extra wait after the last one).
-        usleep(1200000); // 1.2s
+        $breakdown[$slug] = ['display_name' => $c['display_name'], 'quantity' => (float)$c['basket_quantity'], 'unit' => $c['basket_unit'],
+                             'price_per_unit' => round($per, 6), 'contribution_usd' => round($contribution, 6)];
+        echo str_pad($slug, 16) . str_pad($provider, 9) . str_pad($rawTxt, 14) . round($per, 6) . "\n";
     } catch (Throwable $e) {
-        $errors[] = "{$c['slug']}: {$e->getMessage()}";
-        // Fall back to the most recent stored price so one bad call doesn't zero out the basket.
-        $last = $pdo->prepare(
-            'SELECT price_per_basket_unit FROM commodity_prices
-             WHERE commodity_id = :id ORDER BY fetched_at DESC LIMIT 1'
-        );
-        $last->execute([':id' => $c['id']]);
-        $row = $last->fetch();
-        if ($row) {
-            $umuValue += (float) $row['price_per_basket_unit'] * (float) $c['basket_quantity'];
+        $errors[] = "{$slug}: {$e->getMessage()}";
+        echo str_pad($slug, 16) . "FAILED, using last stored price\n";
+        $last = $pdo->prepare('SELECT price_per_basket_unit FROM commodity_prices WHERE commodity_id = ? ORDER BY fetched_at DESC, id DESC LIMIT 1');
+        $last->execute([$c['id']]);
+        if (($row = $last->fetch())) {
+            $per = (float)$row['price_per_basket_unit'];
+            $contribution = $per * (float)$c['basket_quantity'];
+            $umuValue += $contribution;
+            $breakdown[$slug] = ['display_name' => $c['display_name'], 'quantity' => (float)$c['basket_quantity'], 'unit' => $c['basket_unit'],
+                                 'price_per_unit' => round($per, 6), 'contribution_usd' => round($contribution, 6), 'stale' => true];
         }
     }
 }
 
-$insertUmu = $pdo->prepare(
-    'INSERT INTO umu_value_history (value_usd, detail_json) VALUES (:value, :detail)'
-);
-$insertUmu->execute([
-    ':value'  => $umuValue,
-    ':detail' => json_encode($breakdown),
-]);
-
-echo "UMU value: \$" . number_format($umuValue, 4) . "\n";
+if ($umuValue > 0) {
+    $pdo->prepare('INSERT INTO umu_value_history (value_usd, detail_json) VALUES (?, ?)')->execute([$umuValue, json_encode($breakdown)]);
+}
+echo "\nUMU value: $" . number_format($umuValue, 4) . "\n";
 if ($errors) {
-    echo "Errors:\n" . implode("\n", $errors) . "\n";
+    echo "Problems:\n - " . implode("\n - ", $errors) . "\n";
 }

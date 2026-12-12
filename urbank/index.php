@@ -38,13 +38,20 @@ foreach ($commodities as $c) {
 
 // History for the chart (last 200 points)
 $history = $pdo->query("
-    SELECT value_usd, computed_at FROM umu_value_history
+    SELECT value_usd, computed_at, detail_json FROM umu_value_history
     ORDER BY computed_at DESC LIMIT 200
 ")->fetchAll();
 $history = array_reverse($history);
 
 $chartLabels = array_map(fn($h) => $h['computed_at'], $history);
 $chartValues = array_map(fn($h) => (float) $h['value_usd'], $history);
+$stackSets = [];
+foreach ($rows as $r) {
+    $stackSets[] = ['slug' => $r['slug'], 'name' => $r['name'], 'data' => array_map(function ($h) use ($r) {
+        $d = json_decode((string) $h['detail_json'], true);
+        return isset($d[$r['slug']]['contribution_usd']) ? (float) $d[$r['slug']]['contribution_usd'] : null;
+    }, $history)];
+}
 
 $hasData = $umuValue > 0;
 ?>
@@ -177,6 +184,7 @@ $hasData = $umuValue > 0;
   .commodity-unit{color:var(--muted);font-size:12px;}
 
   #chart-wrap{height:260px;}
+  #chart-wrap2{height:300px;}
 
   .note{
     font-size:12.5px;
@@ -212,7 +220,7 @@ $hasData = $umuValue > 0;
 
   <?php if (!$hasData): ?>
     <div class="warn">
-      No prices recorded yet. Run <code>fetch_prices.php</code> once (via cron or CLI) to populate the database, then reload this page.
+      No prices recorded yet. Run <code>fetch_prices.php?key=…&amp;backfill=1</code> once to populate the database, then reload this page.
     </div>
   <?php endif; ?>
 
@@ -221,9 +229,7 @@ $hasData = $umuValue > 0;
     <?= $latestFetch ? 'Last priced ' . date('M j, Y g:i A T', strtotime($latestFetch)) : 'Awaiting first price fetch' ?>
   </p>
   <p class="basket-formula">
-    0.00025 troy oz gold · 0.02 troy oz silver · 0.02 bbl WTI crude · 0.3 MMBtu natural gas ·
-    0.0001 t copper · 0.0004 t aluminum · 0.004 t wheat · 0.005 t corn ·
-    1.2 lb cotton · 6 lb sugar · 0.3 lb coffee
+    <?= implode(' · ', array_map(fn($r) => rtrim(rtrim(number_format((float) $r['qty'], 4), '0'), '.') . ' ' . htmlspecialchars(str_replace('_', ' ', $r['unit'])) . ' ' . htmlspecialchars(strtolower($r['name'])), $rows)) ?>
   </p>
 
   <?php
@@ -269,12 +275,18 @@ $hasData = $umuValue > 0;
       <?php endforeach; ?>
       </tbody>
     </table>
-    <p class="note">All prices come from Alpha Vantage. Gold, silver, WTI crude, and natural gas update daily; copper, aluminum, wheat, corn, cotton, sugar, and coffee are IMF/FRED-sourced global price indices that update monthly.</p>
+    <p class="note">Prices are free, ~15-minute-delayed front-month futures quotes from Yahoo Finance (Stooq as a backup), converted to each basket unit. Water has no market, so its price is set by hand. The value is recalculated every time prices are fetched.</p>
   </div>
 
   <div class="panel">
     <h2>UMU value in USD over time</h2>
     <div id="chart-wrap"><canvas id="umuChart"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <h2>What each commodity contributes</h2>
+    <div id="chart-wrap2"><canvas id="stackChart"></canvas></div>
+    <p class="note">Stacked: the height is the UMU value, split by how many dollars of it each commodity accounts for.</p>
   </div>
 
   <footer>
@@ -306,6 +318,28 @@ new Chart(ctx, {
     scales: {
       x: { ticks: { color: '#8B9199', maxTicksLimit: 6 }, grid: { color: '#2A2F34' } },
       y: { ticks: { color: '#8B9199' }, grid: { color: '#2A2F34' } }
+    }
+  }
+});
+
+const stackSets = <?= json_encode($stackSets) ?>;
+const palette = <?= json_encode($colors) ?>;
+new Chart(document.getElementById('stackChart'), {
+  type: 'line',
+  data: {
+    labels: <?= json_encode($chartLabels) ?>,
+    datasets: stackSets.map((s, i) => ({
+      label: s.name, data: s.data, stack: 'umu', fill: true, pointRadius: 0, borderWidth: 1,
+      borderColor: palette[i % palette.length], backgroundColor: palette[i % palette.length] + 'CC', tension: 0.2, spanGaps: true,
+    }))
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { labels: { color: '#8B9199', boxWidth: 10 } } },
+    scales: {
+      x: { ticks: { color: '#8B9199', maxTicksLimit: 6 }, grid: { color: '#2A2F34' } },
+      y: { stacked: true, ticks: { color: '#8B9199' }, grid: { color: '#2A2F34' } }
     }
   }
 });

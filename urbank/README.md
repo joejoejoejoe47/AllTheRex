@@ -15,11 +15,9 @@ Files in this bundle:
 2. Open the **SQL** tab, paste the contents of `schema.sql`, and run it.
 3. Note the exact database name, username, and password GoDaddy assigned — you'll need them in step 3. The host is already `a2nlmysql55plsk.secureserver.net`, port `3306`.
 
-## 2. Get an API key
+## 2. Prices need no API key
 
-Sign up free at **https://api-ninjas.com** (their Commodity Price API covers gold, silver, crude oil, corn, soybeans, and lumber in one endpoint, with the exact units — troy ounces, barrels, bushels, board feet — needed here). Copy your API key.
-
-Free-tier data is ~15-minutes delayed rather than tick-by-tick live; that's normal and fine for a basket meant to move slowly.
+`fetch_prices.php` reads free, keyless quotes: **Yahoo Finance** first, **Stooq** as a backup (front-month futures for gold, silver, crude, corn, soybeans, lumber, and the rest, about 15 minutes delayed). Each price is converted to the basket unit (troy oz to grams, cents to dollars, $/1000 board feet to $/board foot, and so on). Water has no market; set it with `admin_water.php`.
 
 ## 3. Configure
 
@@ -28,7 +26,6 @@ Edit `config.php`:
 define('DB_NAME', '...');
 define('DB_USER', '...');
 define('DB_PASS', '...');
-define('API_NINJAS_KEY', '...');
 define('ADMIN_PASSWORD', '...');
 ```
 
@@ -40,25 +37,20 @@ Upload all files to `public_html/urbank/` on your host (FTP or the File Manager 
 
 ## 5. Schedule the price fetcher
 
-In cPanel → **Cron Jobs**, add a job (every 30 or 60 minutes is plenty for a slow-moving basket):
-
+Plesk > the domain > Scheduled Tasks > "Fetch a URL", every 30 or 60 minutes:
 ```
-*/30 * * * * php /home/YOURUSER/public_html/urbank/fetch_prices.php >> /home/YOURUSER/urbank_cron.log 2>&1
+https://alltherex.com/urbank/fetch_prices.php?key=YOUR_SECRET
 ```
-
-If your plan doesn't expose CLI PHP, you can instead hit it over HTTP with a cron-capable `wget`/`curl` job — in that case add `define('CRON_SECRET', 'some-long-random-string');` to `config.php` and call:
-```
-wget -q -O /dev/null "https://alltherex.com/urbank/fetch_prices.php?key=some-long-random-string"
-```
+`YOUR_SECRET` is `CRON_SECRET` from `config.php` (add `define('CRON_SECRET', 'long-random-letters');`) or your `ADMIN_PASSWORD`. Without a valid key the URL answers 403.
 
 ## 6. First run
 
-Trigger `fetch_prices.php` once manually (visit the URL, or run it via SSH) to populate the first row. Then load `index.php` — you should see `1 UMU = $X.XXXX` and a chart that fills in as more cron runs accumulate.
+Open the URL once with `&backfill=1` added. It fills the graph with about 3 months of daily history from the same market data, then records the current prices. The page prints each commodity, the source used and the price per basket unit, so you can see exactly what worked. A commodity whose sources both fail keeps its last stored price and is listed under "Problems".
 
 ## Notes on the basket math
 
-- Gold and silver are quoted by the API in **troy ounces**; the code divides by 31.1034768 to get price-per-gram, matching your 0.001g / 0.01g basket units.
-- Corn and soybeans are sometimes quoted in **USX (cents)** rather than USD by grain markets; `price_in_cents` in the `commodities` table flags that so the conversion is applied automatically.
+- Gold and silver are quoted in **troy ounces**; the code divides by 31.1034768 to get price-per-gram, matching your 0.001g / 0.01g basket units.
+- Grains, cotton, sugar and coffee are quoted in **cents**; the conversion is built in (`functions.php`), along with bushel-to-tonne weights for baskets measured by weight.
 - Crude oil and lumber map directly to barrel and board-foot, matching your basket units — no conversion needed.
 - Water has **no exchange-traded price** anywhere; it's stored as a manually-edited value in the same table/schema so it behaves identically everywhere else in the app. Update it via `admin_water.php`, or swap in a real regional utility-rate feed later if you find one.
 - Every fetch also writes a snapshot to `umu_value_history` so you get the USD-value time series shown in the chart, without needing to reconstruct it from raw commodity prices later.
