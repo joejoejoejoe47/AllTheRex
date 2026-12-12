@@ -12,9 +12,9 @@ function page_head(string $title, string $active = ''): void
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> · <?= e($site) ?></title>
-<link rel="stylesheet" href="<?= e(url('assets/style.css')) ?>">
+<link rel="stylesheet" href="<?= e(url('assets/style.css') . '?v=' . (int)@filemtime(__DIR__ . '/../assets/style.css')) ?>">
 <script>window.REX={csrf:<?= json_encode(csrf_token()) ?>,rateUrl:<?= json_encode(url('rate.php')) ?>,loggedIn:<?= $u ? 'true' : 'false' ?>,loginUrl:<?= json_encode(url('login.php')) ?>};</script>
-<script src="<?= e(url('assets/app.js')) ?>" defer></script>
+<script src="<?= e(url('assets/app.js') . '?v=' . (int)@filemtime(__DIR__ . '/../assets/app.js')) ?>" defer></script>
 </head>
 <body>
 <header class="top">
