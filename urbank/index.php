@@ -42,6 +42,16 @@ $raw = array_reverse($pdo->query("
     SELECT value_usd, computed_at, detail_json FROM umu_value_history
     ORDER BY computed_at DESC LIMIT 6000
 ")->fetchAll());
+// Drop outliers (stray test rows, bad fetches): anything more than 3x above or below the median value of the whole history.
+if (count($raw) >= 5) {
+    $vals = array_map(fn($h) => (float) $h['value_usd'], $raw);
+    sort($vals);
+    $median = $vals[intdiv(count($vals), 2)];
+    if ($median > 0) {
+        $raw = array_values(array_filter($raw, fn($h) => (float) $h['value_usd'] > 0
+            && (float) $h['value_usd'] <= $median * 3 && (float) $h['value_usd'] >= $median / 3));
+    }
+}
 $cut = date('Y-m-d H:i:s', time() - 7 * 86400);
 $perDay = [];
 $history = [];
