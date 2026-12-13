@@ -7,8 +7,7 @@
  *   First run, to fill the graph with ~3 months of history:   ...?key=SECRET&backfill=1
  * Schedule it every 30-60 minutes (Plesk > Scheduled Tasks > "Fetch a URL").
  */
-require_once __DIR__ . '/config.php';
-require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/init.php';
 require_once __DIR__ . '/functions.php';
 
 $cli = php_sapi_name() === 'cli';

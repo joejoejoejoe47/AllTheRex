@@ -8,8 +8,7 @@
  * Water has no market: its price is the manual value in commodities.manual_price_usd.
  */
 if (!defined('DB_HOST')) {
-    require_once __DIR__ . '/config.php';
-    require_once __DIR__ . '/db.php';
+    require_once __DIR__ . '/init.php';
 }
 
 /** slug => [yahoo symbol, stooq symbol, quote unit, quoted in cents?, grams per bushel (grains only)] */
