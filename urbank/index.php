@@ -76,7 +76,7 @@ $hasData = $umuValue > 0;
 <title>UMU — Ur Monetary Unit Basket Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="vendor/chart.umd.js?v=4.4.4"></script>
 <style>
   :root{
     --bg:#14171A;
@@ -343,7 +343,7 @@ function indexed(arr, start) {            // % change vs the first real value in
   return arr.slice(start).map(v => (v === null || !base) ? null : (v / base - 1) * 100);
 }
 
-if (typeof Chart === 'undefined') { document.getElementById('chartstatus').textContent += '  ·  chart library did not load (cdnjs.cloudflare.com blocked?)'; }
+if (typeof Chart === 'undefined') { document.getElementById('chartstatus').textContent += '  ·  chart library did not load (urbank/vendor/chart.umd.js missing?)'; }
 const charts = {};
 function build(start) {
   const L = labels.slice(start).map(fmtDay);
