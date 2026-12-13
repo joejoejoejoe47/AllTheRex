@@ -55,19 +55,25 @@ if (!empty($_GET['backfill']) || ($cli && in_array('--backfill', $argv ?? [], tr
     foreach ($series as $h) { $dates += array_flip(array_keys($h)); }
     $dates = array_keys($dates);
     sort($dates);
-    $first = $pdo->query('SELECT MIN(computed_at) FROM umu_value_history')->fetchColumn();
+    // Idempotent: drop earlier backfilled rows, then fill every calendar day that has no real snapshot.
+    $pdo->exec("DELETE FROM umu_value_history WHERE detail_json LIKE '%\"backfill\":true%'");
+    $info = $pdo->query('SELECT COUNT(*) n, MIN(computed_at) a, MAX(computed_at) b FROM umu_value_history')->fetch();
+    echo "Existing real snapshots: {$info['n']}" . ($info['n'] ? " ({$info['a']} to {$info['b']})" : '') . "\n";
+    echo 'Market history: ' . count($dates) . ' days' . ($dates ? " ({$dates[0]} to " . end($dates) . ')' : '') . "\n";
+    $haveDay = [];
+    foreach ($pdo->query('SELECT DISTINCT DATE(computed_at) d FROM umu_value_history') as $r) { $haveDay[$r['d']] = true; }
     $last = [];
     $written = 0;
     $ins = $pdo->prepare('INSERT INTO umu_value_history (value_usd, detail_json, computed_at) VALUES (?, ?, ?)');
     foreach ($dates as $d) {
         foreach ($series as $slug => $h) { if (isset($h[$d])) { $last[$slug] = $h[$d]; } }
         if (count($last) < count($series)) { continue; }          // wait until every commodity has a price
-        if ($first && $d . ' 21:00:00' >= $first) { break; }      // never overwrite or duplicate real snapshots
+        if (isset($haveDay[$d])) { continue; }                    // a real snapshot already covers this day
         $total = 0.0; $detail = [];
         foreach ($commodities as $c) {
             try {
                 $p = isset($series[$c['slug']]) ? umu_to_basket_unit($last[$c['slug']], $c['slug'], $c['basket_unit']) : $manual[$c['slug']];
-            } catch (Throwable $e) { continue; }
+            } catch (Throwable $e) { echo "  skip {$c['slug']}: {$e->getMessage()}\n"; continue; }
             $contrib = $p * (float)$c['basket_quantity'];
             $total += $contrib;
             $detail[$c['slug']] = ['display_name' => $c['display_name'], 'quantity' => (float)$c['basket_quantity'], 'unit' => $c['basket_unit'],

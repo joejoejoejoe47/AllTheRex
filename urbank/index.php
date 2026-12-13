@@ -351,7 +351,7 @@ function build(start) {
   charts.umu = new Chart(document.getElementById('umuChart'), {
     type: 'line',
     data: { labels: L, datasets: [{ label: 'UMU (USD)', data: values.slice(start), borderColor: '#C9A227',
-      backgroundColor: 'rgba(201,162,39,0.08)', borderWidth: 2, pointRadius: 0, tension: 0.25, fill: true }] },
+      backgroundColor: 'rgba(201,162,39,0.08)', borderWidth: 2, pointRadius: values.length - start < 15 ? 4 : 0, tension: 0.25, fill: true }] },
     options: lineOpts({ plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => '$' + c.parsed.y.toFixed(4) } } },
       scales: { x: axis, y: { ticks: { color: '#8B9199' }, grid: { color: '#2A2F34' } } } }),
   });
