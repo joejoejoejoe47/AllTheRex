@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/init.php';
+function js($v): string { return json_encode($v, JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR) ?: 'null'; }
 
 $pdo = get_db();
 
@@ -294,6 +295,7 @@ $hasData = $umuValue > 0;
     <p class="note">Prices are free, ~15-minute-delayed front-month futures quotes from Yahoo Finance (Stooq as a backup), converted to each basket unit. Water has no market, so its price is set by hand. The value is recalculated every time prices are fetched.</p>
   </div>
 
+  <p class="note" id="chartstatus"><?= count($history) ?> saved points<?= $history ? ' · ' . htmlspecialchars(substr($history[0]['computed_at'], 0, 10)) . ' to ' . htmlspecialchars(substr(end($history)['computed_at'], 0, 10)) : '' ?><?= $history ? ' · latest value $' . number_format((float) end($history)['value_usd'], 4) : '' ?></p>
   <div class="range" id="range" role="group" aria-label="Time range">
     <button data-days="30">1M</button><button data-days="90">3M</button><button data-days="180">6M</button><button data-days="0" class="on">All</button>
   </div>
@@ -321,11 +323,12 @@ $hasData = $umuValue > 0;
 </div>
 
 <script>
-const labels   = <?= json_encode($chartLabels) ?>;
-const values   = <?= json_encode($chartValues) ?>;
-const stackSets = <?= json_encode($stackSets) ?>;
-const priceSets = <?= json_encode($priceSets) ?>.filter(s => new Set(s.data.filter(v => v !== null)).size > 1);   // skip flat, hand-set prices (water)
-const palette  = <?= json_encode($colors) ?>;
+window.addEventListener('error', e => { const n = document.getElementById('chartstatus'); if (n) n.textContent += '  ·  chart error: ' + e.message; });
+const labels   = <?= js($chartLabels) ?>;
+const values   = <?= js($chartValues) ?>;
+const stackSets = <?= js($stackSets) ?>;
+const priceSets = <?= js($priceSets) ?>.filter(s => new Set(s.data.filter(v => v !== null)).size > 1);   // skip flat, hand-set prices (water)
+const palette  = <?= js($colors) ?>;
 const axis = { ticks: { color: '#8B9199', maxTicksLimit: 6 }, grid: { color: '#2A2F34' } };
 const fmtDay = l => l.slice(0, 10);
 
@@ -340,6 +343,7 @@ function indexed(arr, start) {            // % change vs the first real value in
   return arr.slice(start).map(v => (v === null || !base) ? null : (v / base - 1) * 100);
 }
 
+if (typeof Chart === 'undefined') { document.getElementById('chartstatus').textContent += '  ·  chart library did not load (cdnjs.cloudflare.com blocked?)'; }
 const charts = {};
 function build(start) {
   const L = labels.slice(start).map(fmtDay);
