@@ -510,6 +510,51 @@
           </div>
         </div>
 
+        <!-- Price Bets + AI investor activity (full width under the chart and ticket) -->
+        <div id="marketExtras" class="xl:col-span-12 grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+          <div id="priceBetsCard" class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-card space-y-3 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900">Price Bets · <span id="betTicker" class="font-mono">---</span></h3>
+              <span id="betTimer" class="font-mono text-xs font-semibold text-slate-500 tabular-nums">--:--</span>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">Bet on whether the price will be <strong>higher</strong> or <strong>lower</strong> when this 10-minute round ends. Real players split the real stakes on the losing side. AI bets use AI-only coins and never pay out to players. If nobody on the winning side is a real player, real bets are refunded.</p>
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span>Round start price</span><span id="betStartPrice" class="font-mono font-semibold text-slate-800 tabular-nums">—</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                <div class="font-bold text-[#00A804]">▲ UP</div>
+                <div id="betUpPool" class="text-slate-600 mt-0.5">0 players · 0 AI</div>
+                <div id="betUpStake" class="font-mono font-semibold text-slate-800 tabular-nums">0</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-red-50 border border-red-200">
+                <div class="font-bold text-[#FF3B30]">▼ DOWN</div>
+                <div id="betDownPool" class="text-slate-600 mt-0.5">0 players · 0 AI</div>
+                <div id="betDownStake" class="font-mono font-semibold text-slate-800 tabular-nums">0</div>
+              </div>
+            </div>
+            <div id="betForm" class="flex flex-wrap items-center gap-2">
+              <input id="betStakeInput" type="number" min="1" max="1000" step="1" value="5" aria-label="Bet amount in Morse Coins"
+                class="w-24 px-3 py-2 text-sm font-mono font-bold border border-slate-300 rounded-lg tabular-nums" />
+              <button id="betUpBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-[#00C805] hover:bg-[#00B004]">Bet UP</button>
+              <button id="betDownBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-[#FF3B30] hover:bg-[#E03127]">Bet DOWN</button>
+            </div>
+            <div id="betStatus" class="text-xs text-slate-600"></div>
+            <div id="betError" class="hidden text-xs font-semibold text-[#FF3B30]"></div>
+            <div id="betResults" class="text-[11px] text-slate-500 space-y-0.5"></div>
+          </div>
+
+          <div id="activityCard" class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-card min-w-0">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 class="text-sm font-bold text-slate-900">Recent Activity</h3>
+              <button id="aiInvestorsBtn" type="button" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200"><span id="aiInvestorCount">0</span> AI investors</button>
+            </div>
+            <div id="activityList" class="divide-y divide-slate-100 text-xs max-h-[320px] overflow-y-auto"></div>
+            <div id="aiInvestorsList" class="hidden mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-1.5 max-h-[220px] overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+
         <!-- =====================================================
              TAB 2: FOUNDER'S COMPANY PAGE & MEETINGS
         ====================================================== -->
@@ -1149,6 +1194,10 @@
           csrfToken = account.csrf || '';
         }
         if (payload.user === null) state.portfolio = {};
+        if (payload.activity) state.activity = payload.activity;
+        if (payload.betRounds) { state.betRounds = payload.betRounds; state.betRoundsAt = Date.now(); }
+        if (payload.myBetResults) state.myBetResults = payload.myBetResults;
+        if (payload.aiInvestors) state.aiInvestors = payload.aiInvestors;
       }
 
       function showAccountTypePicker() {
@@ -2314,12 +2363,98 @@
         }
       }
 
+      /* -------------------------------------------------------
+         AI INVESTORS, ACTIVITY FEED & PRICE BETS
+      -------------------------------------------------------- */
+      const AI_BADGE = '<span class="inline-flex items-center px-1 py-px ml-1 rounded bg-violet-100 text-violet-700 text-[9px] font-extrabold tracking-wide align-middle">AI</span>';
+      let betStakeDirty = false;
+
+      function activityAgo(ts) {
+        const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+        if (s < 60) return `${s}s ago`;
+        if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+        return `${Math.floor(s / 3600)}h ago`;
+      }
+
+      function renderMarketExtras() {
+        const extras = document.getElementById('marketExtras');
+        if (!extras) return;
+        const c = getActiveCompany();
+        const onTrade = state.ui.workspaceTab === 'trade' || !state.ui.workspaceTab;
+        extras.classList.toggle('hidden', !c);
+        if (!c) return;
+        const tickerOf = id => (state.companies.find(x => x.id === id) || {}).ticker || '';
+
+        // Activity feed
+        const list = document.getElementById('activityList');
+        const feed = Array.isArray(state.activity) ? state.activity : [];
+        list.innerHTML = feed.length ? feed.map(a => {
+          const tk = escapeHtml(tickerOf(a.companyId));
+          let what = '';
+          if (a.kind === 'buy') what = `<span class="font-bold text-[#00A804]">bought</span> ${fmtSharesCount(a.shares)} ${tk} @ ${coinHtml(fmtCoins(a.price))}`;
+          else if (a.kind === 'sell') what = `<span class="font-bold text-[#FF3B30]">sold</span> ${fmtSharesCount(a.shares)} ${tk} @ ${coinHtml(fmtCoins(a.price))}`;
+          else if (a.kind === 'vote') what = `voted <span class="font-semibold text-slate-800">"${escapeHtml(a.detail || '')}"</span> on ${tk}`;
+          else if (a.kind === 'bet') what = `bet <span class="font-bold ${a.detail === 'up' ? 'text-[#00A804]' : 'text-[#FF3B30]'}">${a.detail === 'up' ? 'UP' : 'DOWN'}</span> ${coinHtml(fmtCoins(a.coins))} on ${tk}`;
+          return `<div class="py-1.5 flex items-start justify-between gap-2 min-w-0">
+              <div class="min-w-0 truncate"><span class="font-semibold text-slate-800">${escapeHtml(a.name)}</span>${a.isAi ? AI_BADGE : ''} <span class="text-slate-600">${what}</span></div>
+              <span class="shrink-0 text-[10px] text-slate-400 tabular-nums">${activityAgo(a.ts)}</span>
+            </div>`;
+        }).join('') : '<div class="py-3 text-slate-400">No activity yet.</div>';
+
+        const ai = state.aiInvestors || { count: 0, list: [] };
+        document.getElementById('aiInvestorCount').textContent = String(ai.count || 0);
+        document.getElementById('aiInvestorsList').innerHTML = (ai.list || []).map(i =>
+          `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] text-slate-700">${escapeHtml(i.name)}${AI_BADGE}</span>`).join('');
+
+        // Price bets
+        document.getElementById('betTicker').textContent = c.ticker;
+        const r = (state.betRounds || {})[c.id];
+        const setTxt = (id, t) => { document.getElementById(id).textContent = t; };
+        if (r) {
+          const left = Math.max(0, r.secondsLeft - Math.floor((Date.now() - (state.betRoundsAt || Date.now())) / 1000));
+          setTxt('betTimer', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`);
+          setCoins(document.getElementById('betStartPrice'), fmtCoins(r.startPrice));
+          setTxt('betUpPool', `${r.pools.up.realCount} player${r.pools.up.realCount === 1 ? '' : 's'} · ${r.pools.up.aiCount} AI`);
+          setTxt('betDownPool', `${r.pools.down.realCount} player${r.pools.down.realCount === 1 ? '' : 's'} · ${r.pools.down.aiCount} AI`);
+          setCoins(document.getElementById('betUpStake'), `${fmtCoins(r.pools.up.realStake)} real`);
+          setCoins(document.getElementById('betDownStake'), `${fmtCoins(r.pools.down.realStake)} real`);
+          const status = document.getElementById('betStatus');
+          if (!state.user) status.textContent = 'Sign in to place a bet.';
+          else if (r.myBet) status.textContent = `Your bet this round: ${r.myBet.pick.toUpperCase()} · ${r.myBet.stake} Morse Coins.`;
+          else status.textContent = '';
+          document.getElementById('betForm').classList.toggle('hidden', !state.user || !!r.myBet);
+        } else {
+          setTxt('betTimer', 'starting…');
+        }
+        const results = (state.myBetResults || []).filter(x => x.companyId === c.id);
+        document.getElementById('betResults').innerHTML = results.map(x =>
+          `Your ${x.pick.toUpperCase()} bet of ${x.stake}: ${x.status === 'won' ? `won ${x.payout}` : x.status === 'refund' ? `refunded ${x.payout}` : 'lost'} (round went ${x.result.toUpperCase()})`).join('<br>');
+      }
+
+      async function placePriceBet(pick) {
+        const c = getActiveCompany();
+        const errEl = document.getElementById('betError');
+        errEl.classList.add('hidden');
+        if (!c || !state.user) return;
+        const stake = Math.floor(Number(document.getElementById('betStakeInput').value));
+        try {
+          const data = await apiRequest('/api/bets', { method: 'POST', body: JSON.stringify({ companyId: c.id, pick, stake }) });
+          applyServerPayload(data);
+          renderAll();
+          showToast(`Bet ${pick.toUpperCase()} with ${stake} Morse Coins placed.`, 'success');
+        } catch (err) {
+          errEl.textContent = err.message || 'Bet failed.';
+          errEl.classList.remove('hidden');
+        }
+      }
+
       function renderAll() {
         renderHeaderAndSummary();
         renderDirectory();
         renderCompanyHeader();
         renderOrderTicket();
         renderWorkspaceTabs();
+        renderMarketExtras();
       }
 
       /* -------------------------------------------------------
@@ -3175,6 +3310,10 @@
       });
 
       // Delegated Shareholder Voting
+      document.getElementById('betUpBtn').addEventListener('click', () => placePriceBet('up'));
+      document.getElementById('betDownBtn').addEventListener('click', () => placePriceBet('down'));
+      document.getElementById('aiInvestorsBtn').addEventListener('click', () => document.getElementById('aiInvestorsList').classList.toggle('hidden'));
+
       document.getElementById('proposalsList').addEventListener('click', async e => {
         const goTrade = e.target.closest('.go-trade-btn');
         if (goTrade) {
