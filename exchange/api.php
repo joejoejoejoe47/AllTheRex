@@ -1020,7 +1020,7 @@ try {
                 "Official IPO Launch — Welcome to {$displayName}!",
                 'Announcement',
                 $uRow['name'],
-                "We are officially live on the Morse Exchange at an IPO price of ◈ " . number_format($officialPrice, 2) . ". {$tips}",
+                "We are officially live on the Morse Exchange at an IPO price of " . number_format($officialPrice, 2) . " Morse Coins" . ". {$tips}",
             ]);
 
             $pdo->commit();
