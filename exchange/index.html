@@ -27,6 +27,8 @@
     };
   </script>
   <style>
+    /* Morse Coin image (from Morse Chess) used as the currency icon */
+    .mc-coin { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.18em; margin-right: 0.12em; object-fit: contain; }
     /* Clean crisp-white modern trading aesthetics */
     html, body {
       background-color: #FFFFFF;
@@ -131,9 +133,9 @@
         <!-- Morse Coin Balance Pill -->
         <button id="walletBtn" type="button" title="Morse Coin Wallet (from Morse Chess)"
           class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors">
-          <span class="w-5 h-5 rounded-full bg-amber-400/20 border border-amber-400/70 text-amber-700 flex items-center justify-center text-[11px] font-extrabold shrink-0">◈</span>
+          <img src="assets/morse-coin.png?v=3" alt="Morse coin" class="w-6 h-6 shrink-0" />
           <div class="text-left leading-none">
-            <div id="headerBalance" class="font-mono font-bold text-xs sm:text-sm text-slate-900 tabular-nums">◈ 0.00</div>
+            <div id="headerBalance" class="font-mono font-bold text-xs sm:text-sm text-slate-900 tabular-nums"><img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0.00</div>
             <div class="text-[10px] text-slate-400 font-medium hidden sm:block">Morse Coins</div>
           </div>
         </button>
@@ -166,7 +168,7 @@
   <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
     <!-- Graduated Investor: card payments switched off until Stripe is set up -->
     <div id="gradBanner" class="hidden mb-4 px-4 py-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-900 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
-      <span><strong>Graduated Investor</strong> · Card payments coming soon. Your real-money balance is ◈ 0 until card top-ups open; you can browse the market meanwhile.</span>
+      <span><strong>Graduated Investor</strong> · Card payments coming soon. Your real-money balance is <img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0 until card top-ups open; you can browse the market meanwhile.</span>
       <button id="gradBannerSwitchBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100">Use Morse Coins instead</button>
     </div>
     <!-- Top Market Summary Strip -->
@@ -175,7 +177,7 @@
         <div>
           <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Portfolio Equity</div>
           <div class="flex items-baseline gap-2 mt-0.5">
-            <span id="summaryEquity" class="font-mono text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">◈ 0.00</span>
+            <span id="summaryEquity" class="font-mono text-xl sm:text-2xl font-bold text-slate-900 tabular-nums"><img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0.00</span>
             <span id="summaryPnl" class="font-mono text-xs font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-[#00A804]">+0.00%</span>
           </div>
         </div>
@@ -259,10 +261,10 @@
 
             <!-- Live Price & Delta -->
             <div class="flex sm:flex-col items-baseline sm:items-end justify-between sm:justify-center gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-              <div id="activeCompanyPrice" class="font-mono text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">◈ 0.00</div>
+              <div id="activeCompanyPrice" class="font-mono text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums"><img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0.00</div>
               <div class="flex items-center gap-2">
                 <span id="activeCompanyChange" class="font-mono text-xs sm:text-sm font-bold px-2 py-0.5 rounded tabular-nums">+0.00 (0.00%)</span>
-                <span id="activeCompanyIpoBadge" class="font-mono text-[11px] text-slate-400">IPO ◈ 0.00</span>
+                <span id="activeCompanyIpoBadge" class="font-mono text-[11px] text-slate-400">IPO <img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0.00</span>
               </div>
             </div>
           </div>
@@ -303,7 +305,7 @@
                 </div>
                 <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
                 <div class="hidden sm:flex items-baseline gap-2">
-                  <span id="expandedCompanyPrice" class="font-mono text-base font-extrabold text-slate-900 tabular-nums">◈ 0.00</span>
+                  <span id="expandedCompanyPrice" class="font-mono text-base font-extrabold text-slate-900 tabular-nums"><img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0.00</span>
                   <span id="expandedCompanyChange" class="font-mono text-xs font-bold tabular-nums">+0.00%</span>
                 </div>
               </div>
@@ -419,15 +421,15 @@
             <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-2 text-xs overflow-hidden">
               <div class="flex items-center justify-between gap-3 text-slate-500 min-w-0">
                 <span class="shrink-0">Market Price</span>
-                <span id="ticketPrice" class="font-mono font-semibold text-slate-800 tabular-nums truncate text-right">◈ 0.00</span>
+                <span id="ticketPrice" class="font-mono font-semibold text-slate-800 tabular-nums truncate text-right"><img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0.00</span>
               </div>
               <div class="flex items-center justify-between gap-3 text-slate-500 min-w-0">
                 <span class="shrink-0">Buying Power</span>
-                <span id="ticketBalance" class="font-mono font-semibold text-slate-800 tabular-nums truncate text-right">◈ 0.00</span>
+                <span id="ticketBalance" class="font-mono font-semibold text-slate-800 tabular-nums truncate text-right"><img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0.00</span>
               </div>
               <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-3 min-w-0">
                 <span id="ticketTotalLabel" class="font-bold text-slate-900 shrink-0">Estimated Cost</span>
-                <span id="ticketTotal" class="font-mono text-sm font-extrabold text-slate-900 tabular-nums truncate text-right">◈ 0.00</span>
+                <span id="ticketTotal" class="font-mono text-sm font-extrabold text-slate-900 tabular-nums truncate text-right"><img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0.00</span>
               </div>
             </div>
 
@@ -594,7 +596,7 @@
             <div class="text-xs font-bold text-slate-900">One Morse account everywhere</div>
             <div class="text-[11px] text-slate-500">New usernames: 8–20 letters, numbers or _ · works on Morse Chess &amp; ComboCraft too</div>
           </div>
-          <div class="font-mono text-base font-extrabold text-[#00A804]">◈</div>
+          <img src="assets/morse-coin.png?v=3" alt="Morse coin" class="w-8 h-8 shrink-0" />
         </div>
 
         <button id="onboardSubmitBtn" type="submit"
@@ -622,7 +624,7 @@
             <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Morse Coins</span>
           </div>
           <p class="text-xs text-slate-600">Trade with your Morse Coins — the exact same balance as Morse Chess and ComboCraft. No real money.</p>
-          <div class="text-xs text-slate-500">Your balance now: <span id="accountTypeCoins" class="font-mono font-bold text-slate-900">◈ 0</span></div>
+          <div class="text-xs text-slate-500">Your balance now: <span id="accountTypeCoins" class="font-mono font-bold text-slate-900"><img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0</span></div>
         </button>
         <button id="pickGraduatedBtn" type="button" class="text-left p-5 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all space-y-2">
           <div class="flex items-center justify-between">
@@ -816,12 +818,12 @@
               <span class="text-[11px] font-semibold text-[#00A804]">Starting price</span>
             </div>
             <div class="relative">
-              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono font-bold text-slate-500">◈</span>
+              <img src="assets/morse-coin.png?v=3" alt="" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5" />
               <input id="wizInitialVotePrice" type="number" min="1" max="100000" step="0.5" value="25"
                 class="w-full pl-9 pr-4 py-2.5 text-base font-mono font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900 tabular-nums" />
             </div>
             <p class="text-[11px] text-slate-500">
-              Range: ◈ 1 to ◈ 100,000. Your company opens at this price; after that, real players' buys and sells move it.
+              Range: <img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 1 to <img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 100,000. Your company opens at this price; after that, real players' buys and sells move it.
             </p>
           </div>
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
@@ -846,7 +848,7 @@
             <h2 id="ipoResCompanyTitle" class="text-2xl font-extrabold text-slate-900 tracking-tight">Company Live</h2>
             <div class="pt-1">
               <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">IPO Price</div>
-              <div id="ipoResFinalPrice" class="font-mono text-4xl font-extrabold text-[#00C805] tabular-nums mt-0.5">◈ 0.00</div>
+              <div id="ipoResFinalPrice" class="font-mono text-4xl font-extrabold text-[#00C805] tabular-nums mt-0.5"><img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0.00</div>
             </div>
           </div>
 
@@ -975,7 +977,7 @@
 
       <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
         <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Morse Coin Wallet</div>
-        <div id="walletModalCoins" class="font-mono text-3xl font-extrabold text-slate-900 tabular-nums">◈ 0.00</div>
+        <div id="walletModalCoins" class="font-mono text-3xl font-extrabold text-slate-900 tabular-nums"><img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0.00</div>
         <div id="walletModalSub" class="text-[11px] text-slate-500">Earned in Morse Chess • Zero real money</div>
       </div>
 
@@ -1104,7 +1106,7 @@
       function showAccountTypePicker() {
         if (!state.user) return;
         document.getElementById('accountTypeName').textContent = state.user.name;
-        document.getElementById('accountTypeCoins').textContent = fmtCoins(state.user.accountType === 'graduated' ? 0 : state.user.coins);
+        setCoins(document.getElementById('accountTypeCoins'), fmtCoins(state.user.accountType === 'graduated' ? 0 : state.user.coins));
         document.getElementById('accountTypeError').classList.add('hidden');
         document.getElementById('onboardingModal').classList.add('hidden');
         document.getElementById('accountTypeModal').classList.remove('hidden');
@@ -1206,16 +1208,31 @@
         }
       ];
 
+      const COIN_MARK = '\uE000';
+      const COIN_IMG = '<img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" />';
+      /** HTML for a fmtCoins() string (escaped), with the Morse Coin image. */
+      function coinHtml(text) {
+        return escapeHtml(String(text)).split(COIN_MARK).join(COIN_IMG).split('◈').join(COIN_IMG);
+      }
+
+      /** Put text into an element, showing the Morse Coin image wherever fmtCoins placed its marker. */
+      function setCoins(el, text) {
+        if (!el) return;
+        const t = String(text);
+        if (t.indexOf(COIN_MARK) === -1 && t.indexOf('◈') === -1) { el.textContent = t; return; }
+        el.innerHTML = escapeHtml(t).split(COIN_MARK).join(COIN_IMG).split('◈').join(COIN_IMG);
+      }
+
       function fmtCoins(num) {
         const val = Number(num || 0);
-        if (!Number.isFinite(val)) return '◈ 0.00';
+        if (!Number.isFinite(val)) return `${COIN_MARK} 0.00`;
         const abs = Math.abs(val);
         const sign = val < 0 ? '-' : '';
-        if (abs >= 1e15) return `${sign}◈ ${(abs / 1e15).toFixed(2)}Q`;
-        if (abs >= 1e12) return `${sign}◈ ${(abs / 1e12).toFixed(2)}T`;
-        if (abs >= 1e9) return `${sign}◈ ${(abs / 1e9).toFixed(2)}B`;
-        if (abs >= 1e6) return `${sign}◈ ${(abs / 1e6).toFixed(2)}M`;
-        return `${sign}◈ ` + abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if (abs >= 1e15) return `${sign}${COIN_MARK} ${(abs / 1e15).toFixed(2)}Q`;
+        if (abs >= 1e12) return `${sign}${COIN_MARK} ${(abs / 1e12).toFixed(2)}T`;
+        if (abs >= 1e9) return `${sign}${COIN_MARK} ${(abs / 1e9).toFixed(2)}B`;
+        if (abs >= 1e6) return `${sign}${COIN_MARK} ${(abs / 1e6).toFixed(2)}M`;
+        return `${sign}${COIN_MARK} ` + abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
 
       function fmtNum(num) {
@@ -1268,7 +1285,8 @@
         }[type] || 'bg-slate-900';
 
         el.className = `pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border shadow-lg text-xs font-semibold animate-fade-slide ${palette}`;
-        el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${dot}"></span><span class="leading-snug">${escapeHtml(message)}</span>`;
+        el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${dot}"></span><span class="leading-snug"></span>`;
+        setCoins(el.lastElementChild, message);
         container.appendChild(el);
         setTimeout(() => {
           el.style.opacity = '0';
@@ -1471,7 +1489,7 @@
         document.getElementById('expandedCompanyLogo').src = c.logo;
         document.getElementById('expandedCompanyName').textContent = c.displayName;
         document.getElementById('expandedCompanyTicker').textContent = c.ticker;
-        document.getElementById('expandedCompanyPrice').textContent = fmtCoins(c.currentPrice);
+        setCoins(document.getElementById('expandedCompanyPrice'), fmtCoins(c.currentPrice));
         const chg = document.getElementById('expandedCompanyChange');
         chg.textContent = `${isUp ? '+' : ''}${pct.toFixed(2)}%`;
         chg.className = `font-mono text-xs font-bold tabular-nums ${isUp ? 'text-[#00B805]' : 'text-[#FF3B30]'}`;
@@ -1731,10 +1749,10 @@
         const c = displayedCandles[idx];
 
         document.getElementById('ttTime').textContent = formatCandleTime(c.t, state.ui.timeframe);
-        document.getElementById('ttO').textContent = fmtCoins(c.o);
-        document.getElementById('ttH').textContent = fmtCoins(c.h);
-        document.getElementById('ttL').textContent = fmtCoins(c.l);
-        document.getElementById('ttC').textContent = fmtCoins(c.c);
+        setCoins(document.getElementById('ttO'), fmtCoins(c.o));
+        setCoins(document.getElementById('ttH'), fmtCoins(c.h));
+        setCoins(document.getElementById('ttL'), fmtCoins(c.l));
+        setCoins(document.getElementById('ttC'), fmtCoins(c.c));
         document.getElementById('ttV').textContent = c.v;
         chartTooltip.classList.remove('hidden');
         renderCandlestickChart();
@@ -1803,7 +1821,7 @@
 
         if (state.ui.orderSide === 'buy') {
           if (total > state.user.coins + 0.0001) {
-            errEl.textContent = `Insufficient Morse coins. You need ${fmtCoins(total)}.`;
+            setCoins(errEl, `Insufficient Morse coins. You need ${fmtCoins(total)}.`);
             errEl.classList.remove('hidden');
             return;
           }
@@ -1850,11 +1868,11 @@
           ? 'Graduated Investor balance (card payments coming soon)'
           : 'Morse Coin Wallet (shared with Morse Chess & ComboCraft)';
         if (u) {
-          document.getElementById('headerBalance').textContent = fmtCoins(u.coins);
+          setCoins(document.getElementById('headerBalance'), fmtCoins(u.coins));
           document.getElementById('headerUsername').textContent = u.name;
           document.getElementById('headerAvatar').textContent = (u.name[0] || 'T').toUpperCase();
         } else {
-          document.getElementById('headerBalance').textContent = '◈ 0.00';
+          document.getElementById('headerBalance').textContent = '<img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 0.00';
           document.getElementById('headerUsername').textContent = 'Guest';
           document.getElementById('headerAvatar').textContent = '?';
         }
@@ -1876,7 +1894,7 @@
         const totalEquity = (u ? u.coins : 0) + holdingsValue;
         const pnlPct = holdingsCost > 0 ? ((holdingsValue - holdingsCost) / holdingsCost) * 100 : 0;
 
-        document.getElementById('summaryEquity').textContent = fmtCoins(totalEquity);
+        setCoins(document.getElementById('summaryEquity'), fmtCoins(totalEquity));
         const pnlEl = document.getElementById('summaryPnl');
         pnlEl.textContent = `${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%`;
         pnlEl.className = `font-mono text-xs font-semibold px-1.5 py-0.5 rounded tabular-nums ${
@@ -1944,7 +1962,7 @@
                 </div>
               </div>
               <div class="text-right shrink-0">
-                <div class="font-mono text-sm font-bold text-slate-900 tabular-nums">${fmtCoins(c.currentPrice)}</div>
+                <div class="font-mono text-sm font-bold text-slate-900 tabular-nums">${coinHtml(fmtCoins(c.currentPrice))}</div>
                 <div class="font-mono text-[11px] font-bold tabular-nums ${isUp ? 'text-[#00B805]' : 'text-[#FF3B30]'}">
                   ${isUp ? '+' : ''}${pct.toFixed(2)}%
                 </div>
@@ -1975,13 +1993,13 @@
         urlEl.href = safeUrl(c.homeUrl);
         urlEl.textContent = (c.homeUrl || '').replace(/^https?:\/\//i, '');
 
-        document.getElementById('activeCompanyPrice').textContent = fmtCoins(c.currentPrice);
+        setCoins(document.getElementById('activeCompanyPrice'), fmtCoins(c.currentPrice));
         const chgEl = document.getElementById('activeCompanyChange');
         chgEl.textContent = `${isUp ? '+' : ''}${fmtNum(diff)} (${isUp ? '+' : ''}${pct.toFixed(2)}%)`;
         chgEl.className = `font-mono text-xs sm:text-sm font-bold px-2 py-0.5 rounded tabular-nums ${
           isUp ? 'bg-emerald-50 text-[#00B805]' : 'bg-rose-50 text-[#FF3B30]'
         }`;
-        document.getElementById('activeCompanyIpoBadge').textContent = `IPO ${fmtCoins(c.ipoPrice)}`;
+        setCoins(document.getElementById('activeCompanyIpoBadge'), `IPO ${fmtCoins(c.ipoPrice)}`);
         document.getElementById('tradeTabTips').textContent = c.tips;
 
         document.getElementById('meetingsCountBadge').textContent = (c.meetings || []).length;
@@ -2026,16 +2044,16 @@
         }
 
         document.getElementById('orderOwnedHint').textContent = `Owned: ${fmtSharesCount(pos.shares)}`;
-        document.getElementById('ticketPrice').textContent = fmtCoins(c.currentPrice);
-        document.getElementById('ticketBalance').textContent = fmtCoins(state.user.coins);
-        document.getElementById('ticketTotal').textContent = fmtCoins(total);
+        setCoins(document.getElementById('ticketPrice'), fmtCoins(c.currentPrice));
+        setCoins(document.getElementById('ticketBalance'), fmtCoins(state.user.coins));
+        setCoins(document.getElementById('ticketTotal'), fmtCoins(total));
 
         document.getElementById('stakeShares').textContent = fmtSharesCount(pos.shares);
         document.getElementById('stakeVotingPower').textContent = `${fmtSharesCount(pos.shares)} Votes`;
         const pnlEl = document.getElementById('stakePnl');
         if (pos.shares > 0) {
           const pnl = (c.currentPrice - pos.avgCost) * pos.shares;
-          pnlEl.textContent = `${fmtCoins(pos.avgCost)} (${pnl >= 0 ? '+' : ''}${fmtNum(pnl)})`;
+          setCoins(pnlEl, `${fmtCoins(pos.avgCost)} (${pnl >= 0 ? '+' : ''}${fmtNum(pnl)})`);
           pnlEl.title = pnlEl.textContent;
           pnlEl.className = `font-mono font-bold mt-0.5 tabular-nums truncate ${pnl >= 0 ? 'text-[#00B805]' : 'text-[#FF3B30]'}`;
         } else {
@@ -2049,12 +2067,12 @@
         const c = getActiveCompany();
         if (!c) return;
 
-        document.getElementById('companyPageTips').textContent = c.tips;
+        setCoins(document.getElementById('companyPageTips'), c.tips);
         const homeLink = document.getElementById('companyPageHomeUrl');
         homeLink.href = safeUrl(c.homeUrl);
         homeLink.textContent = (c.homeUrl || '').replace(/^https?:\/\//i, '');
         document.getElementById('companyPageFounder').textContent = `${c.founderName} (${c.founderHandle})`;
-        document.getElementById('companyPageIpoPrice').textContent = fmtCoins(c.ipoPrice);
+        setCoins(document.getElementById('companyPageIpoPrice'), fmtCoins(c.ipoPrice));
 
         const isFounder = state.user && c.founderHandle === state.user.handle;
         document.getElementById('founderBadgePill').classList.toggle('hidden', !isFounder);
@@ -2062,8 +2080,8 @@
         const summaryBox = document.getElementById('ipoLaunchSummaryBox');
         if (c.ipoRecord) {
           summaryBox.classList.remove('hidden');
-          document.getElementById('ipoRecordSummaryText').textContent =
-            `Opened at ${fmtCoins(c.ipoRecord.officialPrice)}`;
+          setCoins(document.getElementById('ipoRecordSummaryText'),
+            `Opened at ${fmtCoins(c.ipoRecord.officialPrice)}`);
         } else {
           summaryBox.classList.add('hidden');
         }
@@ -2087,15 +2105,15 @@
                 <span class="text-xs text-slate-400">${escapeHtml(m.date)} • Hosted by <strong class="text-slate-700">${escapeHtml(m.author)}</strong></span>
               </div>
             </div>
-            <h4 class="text-base font-extrabold text-slate-900">${escapeHtml(m.title)}</h4>
-            <p class="text-sm text-slate-600 leading-relaxed">${escapeHtml(m.body)}</p>
+            <h4 class="text-base font-extrabold text-slate-900">${coinHtml(m.title)}</h4>
+            <p class="text-sm text-slate-600 leading-relaxed">${coinHtml(m.body)}</p>
 
             <div class="pt-3 border-t border-slate-100 space-y-2.5">
               ${(m.replies || []).map(r => `
                 <div class="flex items-start gap-2.5 text-xs bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
                   <div class="font-bold text-slate-800 shrink-0">${escapeHtml(r.author)}</div>
                   ${r.shares > 0 ? `<span class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-emerald-50 text-[#00A804] shrink-0">${fmtSharesCount(r.shares)} sh</span>` : ''}
-                  <p class="text-slate-600">${escapeHtml(r.text)}</p>
+                  <p class="text-slate-600">${coinHtml(r.text)}</p>
                 </div>
               `).join('')}
               <form class="meeting-reply-form flex gap-2 pt-1" data-meeting-id="${escapeHtml(m.id)}">
@@ -2136,8 +2154,8 @@
               <div class="flex items-start justify-between gap-3">
                 <div>
                   <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-50 text-[#00A804] border border-emerald-200">Active Proposal</span>
-                  <h4 class="text-base font-extrabold text-slate-900 mt-2">${escapeHtml(p.title)}</h4>
-                  <p class="text-xs sm:text-sm text-slate-500 mt-1">${escapeHtml(p.desc)}</p>
+                  <h4 class="text-base font-extrabold text-slate-900 mt-2">${coinHtml(p.title)}</h4>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-1">${coinHtml(p.desc)}</p>
                 </div>
                 <span class="font-mono text-xs font-bold text-slate-400 shrink-0">${fmtSharesCount(totalVotes)} votes</span>
               </div>
@@ -2154,7 +2172,7 @@
                       <div class="absolute inset-y-0 left-0 ${picked ? 'bg-emerald-100/70' : 'bg-slate-100/70'} transition-all" style="width:${pct}%"></div>
                       <div class="relative flex items-center justify-between gap-2 text-xs sm:text-sm">
                         <span class="font-bold text-slate-900 flex items-center gap-1.5">
-                          ${escapeHtml(opt.label)}
+                          ${coinHtml(opt.label)}
                           ${picked ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-white">Your Vote</span>' : ''}
                         </span>
                         <span class="font-mono font-bold text-slate-700 tabular-nums">${pct}% (${fmtSharesCount(opt.votes)})</span>
@@ -2374,7 +2392,7 @@
           el.classList.add('hidden');
           el.textContent = '';
         } else {
-          el.textContent = msg;
+          setCoins(el, msg);
           el.classList.remove('hidden');
         }
       }
@@ -2481,7 +2499,7 @@
 
           const r = res.ipoResult || {};
           document.getElementById('ipoResCompanyTitle').textContent = `${wiz.displayName} (${wiz.ticker})`;
-          document.getElementById('ipoResFinalPrice').textContent = fmtCoins(r.officialPrice);
+          setCoins(document.getElementById('ipoResFinalPrice'), fmtCoins(r.officialPrice));
 
           const winCard = document.getElementById('ipoResWinnerCard');
           winCard.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 text-center space-y-1';
@@ -2493,7 +2511,7 @@
           document.getElementById('ipoResYourSummary').innerHTML = `
             <div class="flex items-center justify-between gap-2">
               <span class="text-slate-500">IPO Price</span>
-              <span class="font-mono font-bold text-slate-900">${fmtCoins(r.officialPrice)}</span>
+              <span class="font-mono font-bold text-slate-900">${coinHtml(fmtCoins(r.officialPrice))}</span>
             </div>
             <div class="flex items-center justify-between gap-2">
               <span class="text-slate-500">Founder Shares</span>
@@ -2557,7 +2575,7 @@
             return setWizardError('Security code does not match Step 1. Please re-enter carefully.');
           }
           if (!vote || vote < 1 || vote > 100000) {
-            return setWizardError('Enter an IPO price vote between ◈ 1 and ◈ 100,000.');
+            return setWizardError('Enter an IPO price vote between <img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 1 and <img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 100,000.');
           }
 
           const sharesRaw = Number(document.getElementById('wizFounderShares').value);
@@ -2789,7 +2807,7 @@
         saveState();
         document.getElementById('onboardingModal').classList.add('hidden');
         renderAll();
-        showToast(`Welcome, ${state.user.name}! ◈ 1,250 Morse coins loaded.`, 'success');
+        showToast(`Welcome, ${state.user.name}! <img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 1,250 Morse coins loaded.`, 'success');
       });
 
       // Wallet & Profile Modal
@@ -2805,7 +2823,7 @@
         document.getElementById('walletModalAvatar').textContent = (state.user.name[0] || 'T').toUpperCase();
         document.getElementById('walletModalName').textContent = state.user.name;
         document.getElementById('walletModalHandle').textContent = state.user.handle;
-        document.getElementById('walletModalCoins').textContent = fmtCoins(state.user.coins);
+        setCoins(document.getElementById('walletModalCoins'), fmtCoins(state.user.coins));
         const grad = state.user.accountType === 'graduated';
         document.getElementById('walletModalSub').textContent = grad
           ? 'Graduated Investor balance • Card payments coming soon'
@@ -2831,7 +2849,7 @@
           try {
             const res = await apiRequest('/api/wallet/sync', { method: 'POST' });
             state.user.coins = res.coins;
-            document.getElementById('walletModalCoins').textContent = fmtCoins(state.user.coins);
+            setCoins(document.getElementById('walletModalCoins'), fmtCoins(state.user.coins));
             renderHeaderAndSummary();
             renderOrderTicket();
             showToast(`Morse Coins balance: ${fmtCoins(res.coins)}`, 'success');
@@ -2842,10 +2860,10 @@
         }
         state.user.coins = +(state.user.coins + 250).toFixed(2);
         saveState();
-        document.getElementById('walletModalCoins').textContent = fmtCoins(state.user.coins);
+        setCoins(document.getElementById('walletModalCoins'), fmtCoins(state.user.coins));
         renderHeaderAndSummary();
         renderOrderTicket();
-        showToast('+◈ 250 synced from Morse Chess match!', 'success');
+        showToast('+<img src="assets/morse-coin.png?v=3" alt="" class="mc-coin" /> 250 synced from Morse Chess match!', 'success');
       });
 
       document.getElementById('resetDemoBtn').addEventListener('click', async () => {
