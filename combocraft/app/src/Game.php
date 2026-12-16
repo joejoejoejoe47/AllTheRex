@@ -21,12 +21,16 @@ final class Game
         $i = 0;
         foreach (Seeds::BASE as $name => [$emoji, $tag]) {
             $i++;
-            if (Db::value('SELECT id FROM cc_elements WHERE name_key = ?', [Text::key($name)]) === null) {
+            $had = Db::one('SELECT id, is_base FROM cc_elements WHERE name_key = ?', [Text::key($name)]);
+            if ($had === null) {
                 self::insertIgnore('cc_elements', [
                     'name' => $name, 'name_key' => Text::key($name), 'emoji' => $emoji, 'tagline' => $tag, 'art' => null,
                     'label' => null, 'depth' => 0, 'is_base' => 1, 'sort_order' => $i, 'discovered_by' => null,
                     'discovered_at' => null, 'first_a' => null, 'first_b' => null, 'uses' => 0, 'source' => 'base', 'created_at' => $now,
                 ]);
+            } elseif ((int) $had['is_base'] === 0) {
+                // Someone already discovered this name before it became a starter: make it a starter for everyone.
+                Db::run('UPDATE cc_elements SET is_base = 1, depth = 0, sort_order = ? WHERE id = ?', [$i, $had['id']]);
             }
         }
         $k = 0;
