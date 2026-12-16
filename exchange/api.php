@@ -5,11 +5,11 @@
  * ============================================================================
  * Hosted at https://alltherex.com/exchange/ next to Morse Chess and ComboCraft.
  *  - Database: the same MySQL as Morse Chess (settings found like ComboCraft,
- *    see app/config.php). Exchange data is in zx_* tables.
+ *    see app/settings.php). Exchange data is in zx_* tables.
  *  - Sign-in: the shared Morse account and morse_session cookie (app/morse.php).
  *  - Junior Investor trades spend/earn the shared Morse Coins (profiles.coins).
  *  - Graduated Investor (real money): card payments switched off until Stripe
- *    is set up (ZX_CARD_PAYMENTS, see app/config.php). No card data is taken.
+ *    is set up (ZX_CARD_PAYMENTS, see app/settings.php). No card data is taken.
  *  - ENABLE_SIM_TICKS=false turns off the background price simulation.
  * ============================================================================
  */
@@ -35,7 +35,7 @@ register_shutdown_function(static function (): void {
 });
 
 // alltherex.com deployment: same-origin only (no CORS), shared Morse sign-in and coins.
-require __DIR__ . '/app/config.php';
+require __DIR__ . '/app/settings.php';
 require __DIR__ . '/app/morse.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
