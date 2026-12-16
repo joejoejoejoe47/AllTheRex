@@ -152,7 +152,7 @@ jobs:
           else
             python3 -c "import json;d=json.load(open('/tmp/zx-health'));assert d.get('ok') is True and d.get('db') is True and d.get('cardPayments') is False, d" || { echo "::error::exchange db not healthy (or card payments unexpectedly on)"; bad=1; }
           fi
-          for priv in app/.env app/config.php app/morse.php app/; do
+          for priv in app/.env app/settings.php app/morse.php app/; do
             code=$(curl -sS -o /dev/null -w '%{http_code}' -m 20 "$SITE/$priv" || true)
             case "$code" in
               403|404) echo "private $priv -> $code";;
