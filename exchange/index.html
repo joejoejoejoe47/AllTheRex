@@ -1,0 +1,3590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Morse Exchange — Live Market &amp; IPO Launchpad</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          boxShadow: {
+            'card': '0 1px 2px rgba(15, 23, 42, 0.04)',
+            'wizard': '0 12px 36px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.06)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Clean crisp-white modern trading aesthetics */
+    html, body {
+      background-color: #FFFFFF;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F8FAFC;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulseDot 1.8s ease-in-out infinite;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-slide {
+      animation: fadeSlideUp 0.2s ease-out forwards;
+    }
+    .crop-stage {
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    .crop-stage:active {
+      cursor: grabbing;
+    }
+    /* Almost-fullscreen expanded candlestick chart mode */
+    .chart-expanded {
+      position: fixed !important;
+      inset: 12px !important;
+      z-index: 50 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      margin: 0 !important;
+      border-radius: 14px !important;
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24) !important;
+    }
+    @media (min-width: 640px) {
+      .chart-expanded {
+        inset: 18px !important;
+      }
+    }
+    .chart-expanded #chartContainer {
+      flex: 1 1 0% !important;
+      height: auto !important;
+      min-height: 280px !important;
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900 min-h-screen flex flex-col selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- =========================================================
+       TOP NAVIGATION: ACCOUNT & WALLET HEADER
+  ========================================================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 group focus:outline-none">
+          <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center group-hover:bg-slate-800 transition-colors shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 17l5-5 4 4 7-8" />
+              <circle cx="5" cy="7" r="1.3" fill="currentColor" stroke="none" />
+              <path d="M9 7h4" />
+            </svg>
+          </div>
+          <div class="text-left leading-tight">
+            <div class="font-extrabold tracking-tight text-slate-900 text-base sm:text-lg flex items-center gap-1.5">
+              Morse
+              <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-50 text-[#00A804] border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#00C805] live-dot"></span>Live
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 font-medium hidden sm:block">Market &amp; IPO Exchange</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- Right Side: Morse Wallet, Profile Badge, Compact + Create Company -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Morse Coin Balance Pill -->
+        <button id="walletBtn" type="button" title="Morse Coin Wallet (from Morse Chess)"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors">
+          <span class="w-5 h-5 rounded-full bg-amber-400/20 border border-amber-400/70 text-amber-700 flex items-center justify-center text-[11px] font-extrabold shrink-0">◈</span>
+          <div class="text-left leading-none">
+            <div id="headerBalance" class="font-mono font-bold text-xs sm:text-sm text-slate-900 tabular-nums">◈ 0.00</div>
+            <div class="text-[10px] text-slate-400 font-medium hidden sm:block">Morse Coins</div>
+          </div>
+        </button>
+
+        <!-- Profile Badge -->
+        <button id="profileBtn" type="button"
+          class="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-colors">
+          <div id="headerAvatar" class="w-7 h-7 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">
+            ?
+          </div>
+          <span id="headerUsername" class="text-xs sm:text-sm font-semibold text-slate-700 max-w-[90px] sm:max-w-[120px] truncate">Guest</span>
+        </button>
+
+        <!-- Compact + Create Company Button -->
+        <button id="openCreateWizardBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span class="hidden md:inline">Create Company</span>
+          <span class="md:hidden">Create</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN WORKSPACE: CRISP WHITE MARKET & LIVE TRADING
+  ========================================================== -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
+    <!-- Graduated Investor: card payments switched off until Stripe is set up -->
+    <div id="gradBanner" class="hidden mb-4 px-4 py-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-900 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
+      <span><strong>Graduated Investor</strong> · Card payments coming soon. Your real-money balance is ◈ 0 until card top-ups open; you can browse the market meanwhile.</span>
+      <button id="gradBannerSwitchBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100">Use Morse Coins instead</button>
+    </div>
+    <!-- Top Market Summary Strip -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200/80">
+      <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Portfolio Equity</div>
+          <div class="flex items-baseline gap-2 mt-0.5">
+            <span id="summaryEquity" class="font-mono text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">◈ 0.00</span>
+            <span id="summaryPnl" class="font-mono text-xs font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-[#00A804]">+0.00%</span>
+          </div>
+        </div>
+        <div class="h-8 w-px bg-slate-200 hidden sm:block"></div>
+        <div class="hidden sm:block">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Active Listings</div>
+          <div id="summaryListingsCount" class="font-mono text-sm font-bold text-slate-800 mt-0.5 tabular-nums">5 Companies</div>
+        </div>
+        <div class="h-8 w-px bg-slate-200 hidden md:block"></div>
+        <div class="hidden md:block">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Your Positions</div>
+          <div id="summaryPositionsCount" class="font-mono text-sm font-bold text-slate-800 mt-0.5 tabular-nums">0 Holdings</div>
+        </div>
+      </div>
+
+      <!-- Market Feed Toggle -->
+      <div class="flex items-center gap-2">
+        <span id="dbStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600">
+          <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="dbStatusLabel">Local Preview</span>
+        </span>
+        <button id="toggleSimBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors">
+          <span id="simDot" class="w-2 h-2 rounded-full bg-[#00C805] live-dot"></span>
+          <span id="simLabel">Live Feed On</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main 12-Column Responsive Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN: COMPANY DIRECTORY -->
+      <aside class="lg:col-span-4 xl:col-span-3 flex flex-col bg-white border border-slate-200 rounded-xl overflow-hidden shadow-card">
+        <div class="p-4 border-b border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900 tracking-tight">Market Directory</h2>
+            <span id="directoryCountBadge" class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">5 live</span>
+          </div>
+          <!-- Search Input -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+            </svg>
+            <input id="searchInput" type="text" placeholder="Search company or ticker..."
+              class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-slate-400 transition-colors" />
+          </div>
+          <!-- Filter Tabs -->
+          <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-lg text-xs font-semibold">
+            <button type="button" data-dir-filter="all" class="dir-filter-btn py-1.5 rounded-md bg-white text-slate-900 shadow-xs transition-all">All</button>
+            <button type="button" data-dir-filter="owned" class="dir-filter-btn py-1.5 rounded-md text-slate-500 hover:text-slate-800 transition-all">Owned</button>
+            <button type="button" data-dir-filter="founded" class="dir-filter-btn py-1.5 rounded-md text-slate-500 hover:text-slate-800 transition-all">Founded</button>
+          </div>
+        </div>
+
+        <!-- Scrollable Directory Rows -->
+        <div id="companyDirectoryList" class="divide-y divide-slate-100 max-h-[340px] lg:max-h-[680px] overflow-y-auto"></div>
+      </aside>
+
+      <!-- RIGHT COLUMN: ACTIVE COMPANY WORKSPACE -->
+      <section class="lg:col-span-8 xl:col-span-9 space-y-5 min-w-0">
+
+        <!-- Active Company Identity Bar + Sub-Navigation -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <img id="activeCompanyLogo" src="" alt="Company Logo"
+                class="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover border border-slate-200 bg-slate-50 shrink-0" />
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h1 id="activeCompanyName" class="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate">Loading...</h1>
+                  <span id="activeCompanyTicker" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">---</span>
+                  <span id="activeCompanyStatus" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-[#00A804] border border-emerald-200">LIVE</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-slate-500">
+                  <span id="activeCompanyOfficial" class="truncate max-w-[200px]">Official Name</span>
+                  <span class="text-slate-300">•</span>
+                  <a id="activeCompanyUrl" href="#" target="_blank" rel="noopener noreferrer"
+                    class="text-slate-600 hover:text-slate-900 underline decoration-slate-300 underline-offset-2 truncate max-w-[200px]">
+                    company.morse
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Price & Delta -->
+            <div class="flex sm:flex-col items-baseline sm:items-end justify-between sm:justify-center gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+              <div id="activeCompanyPrice" class="font-mono text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">◈ 0.00</div>
+              <div class="flex items-center gap-2">
+                <span id="activeCompanyChange" class="font-mono text-xs sm:text-sm font-bold px-2 py-0.5 rounded tabular-nums">+0.00 (0.00%)</span>
+                <span id="activeCompanyIpoBadge" class="font-mono text-[11px] text-slate-400">IPO ◈ 0.00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Workspace Mode Tabs -->
+          <div class="flex items-center gap-1.5 mt-4 pt-3 border-t border-slate-100 overflow-x-auto">
+            <button type="button" data-workspace-tab="trade" class="workspace-tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white transition-all whitespace-nowrap">
+              Trade &amp; Chart
+            </button>
+            <button type="button" data-workspace-tab="company" class="workspace-tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap flex items-center gap-1.5">
+              Company Page &amp; Meetings
+              <span id="meetingsCountBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700">0</span>
+            </button>
+            <button type="button" data-workspace-tab="votes" class="workspace-tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap flex items-center gap-1.5">
+              Shareholder Votes
+              <span id="votesCountBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- =====================================================
+             TAB 1: TRADE & CANDLESTICK WORKSPACE
+        ====================================================== -->
+        <div id="tabPanelTrade" class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+          <!-- Backdrop for Almost-Fullscreen Chart -->
+          <div id="chartExpandBackdrop" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-xs"></div>
+
+          <!-- Candlestick Chart Card -->
+          <div id="candlestickCard" class="xl:col-span-8 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-card">
+            <!-- Expanded-Mode Header (Visible only when expanded almost full screen) -->
+            <div id="expandedChartHeader" class="hidden items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-200 shrink-0">
+              <div class="flex items-center gap-3 min-w-0">
+                <img id="expandedCompanyLogo" src="" alt="" class="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0" />
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="expandedCompanyName" class="text-sm sm:text-base font-bold text-slate-900 truncate">Company</span>
+                  <span id="expandedCompanyTicker" class="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">---</span>
+                </div>
+                <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+                <div class="hidden sm:flex items-baseline gap-2">
+                  <span id="expandedCompanyPrice" class="font-mono text-base font-extrabold text-slate-900 tabular-nums">◈ 0.00</span>
+                  <span id="expandedCompanyChange" class="font-mono text-xs font-bold tabular-nums">+0.00%</span>
+                </div>
+              </div>
+              <button id="collapseChartBtn" type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
+                </svg>
+                Exit Full View
+              </button>
+            </div>
+
+            <!-- Chart Controls: Timeframe Tabs + OHLC + Expand Button -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3 shrink-0">
+              <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+                <button type="button" data-tf="1m" class="tf-btn px-2.5 sm:px-3 py-1 rounded-md text-xs font-bold bg-white text-slate-900 shadow-xs transition-all">1m</button>
+                <button type="button" data-tf="5m" class="tf-btn px-2.5 sm:px-3 py-1 rounded-md text-xs font-bold text-slate-500 hover:text-slate-900 transition-all">5m</button>
+                <button type="button" data-tf="1H" class="tf-btn px-2.5 sm:px-3 py-1 rounded-md text-xs font-bold text-slate-500 hover:text-slate-900 transition-all">1H</button>
+                <button type="button" data-tf="1D" class="tf-btn px-2.5 sm:px-3 py-1 rounded-md text-xs font-bold text-slate-500 hover:text-slate-900 transition-all">1D</button>
+                <button type="button" data-tf="IPO" class="tf-btn px-2.5 sm:px-3 py-1 rounded-md text-xs font-bold text-slate-500 hover:text-slate-900 transition-all">IPO</button>
+              </div>
+
+              <div class="flex items-center gap-3 min-w-0">
+                <div id="ohlcReadout" class="hidden sm:flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-slate-500 tabular-nums">
+                  <span>O <strong class="text-slate-800" id="ohlcO">--</strong></span>
+                  <span>H <strong class="text-[#00B805]" id="ohlcH">--</strong></span>
+                  <span>L <strong class="text-[#FF3B30]" id="ohlcL">--</strong></span>
+                  <span>C <strong class="text-slate-800" id="ohlcC">--</strong></span>
+                  <span>Vol <strong class="text-slate-700" id="ohlcV">--</strong></span>
+                </div>
+                <button id="expandChartBtn" type="button" title="Expand candlesticks to almost full screen"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors shrink-0">
+                  <svg id="expandChartIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                  </svg>
+                  <span id="expandChartLabel">Expand</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Responsive Candlestick Canvas -->
+            <div id="chartContainer" class="relative w-full h-[330px] sm:h-[400px] rounded-lg bg-white border border-slate-200 overflow-hidden select-none">
+              <canvas id="candlestickCanvas" class="w-full h-full block"></canvas>
+              <!-- Floating Tooltip on Hover/Touch -->
+              <div id="chartTooltip" class="hidden pointer-events-none absolute top-3 left-3 bg-white/95 backdrop-blur border border-slate-200 rounded-lg px-3 py-2 shadow-md text-[11px] font-mono z-10">
+                <div id="ttTime" class="text-slate-400 font-sans font-semibold text-[10px] mb-1"></div>
+                <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 tabular-nums">
+                  <span class="text-slate-400">Open</span><span id="ttO" class="text-right font-semibold text-slate-800"></span>
+                  <span class="text-slate-400">High</span><span id="ttH" class="text-right font-semibold text-[#00B805]"></span>
+                  <span class="text-slate-400">Low</span><span id="ttL" class="text-right font-semibold text-[#FF3B30]"></span>
+                  <span class="text-slate-400">Close</span><span id="ttC" class="text-right font-semibold text-slate-900"></span>
+                  <span class="text-slate-400">Vol</span><span id="ttV" class="text-right font-semibold text-slate-600"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Trader Tips & Notes Strip -->
+            <div id="chartTipsStrip" class="mt-4 p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div class="space-y-1 min-w-0">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" stroke-linecap="round" />
+                  </svg>
+                  Company Notes &amp; Trader Tips
+                </div>
+                <p id="tradeTabTips" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+              </div>
+              <button id="jumpToCompanyPageBtn" type="button"
+                class="shrink-0 text-xs font-semibold text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 transition-colors self-start">
+                Company Page →
+              </button>
+            </div>
+          </div>
+
+          <!-- Buy & Sell Order Ticket (Sharp, pro-grade, overflow-proof) -->
+          <div class="xl:col-span-4 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 overflow-hidden min-w-0 shadow-card">
+            <!-- Buy / Sell Toggle -->
+            <div class="grid grid-cols-2 border-b border-slate-200 -mx-4 sm:-mx-5 px-4 sm:px-5 pb-3 gap-2">
+              <button id="orderBuyTab" type="button"
+                class="py-2 rounded-lg text-sm font-bold bg-[#00C805] text-white transition-all">
+                Buy
+              </button>
+              <button id="orderSellTab" type="button"
+                class="py-2 rounded-lg text-sm font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all">
+                Sell
+              </button>
+            </div>
+
+            <!-- Share Quantity Input -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs gap-2">
+                <label for="orderSharesInput" class="font-semibold text-slate-700">Shares</label>
+                <span id="orderOwnedHint" class="text-slate-500 font-mono truncate">Owned: 0</span>
+              </div>
+              <div class="relative">
+                <input id="orderSharesInput" type="number" min="1" max="1000000" step="1" value="5"
+                  class="w-full pl-3.5 pr-16 py-2.5 text-sm font-mono font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900 transition-colors tabular-nums" />
+                <button id="orderMaxBtn" type="button"
+                  class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-[11px] font-bold rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                  MAX
+                </button>
+              </div>
+              <!-- Quick Share Presets -->
+              <div class="grid grid-cols-4 gap-1.5 pt-1">
+                <button type="button" data-qty="1" class="qty-preset-btn py-1.5 rounded-md text-xs font-mono font-semibold bg-white hover:bg-slate-50 border border-slate-200 text-slate-700">1</button>
+                <button type="button" data-qty="5" class="qty-preset-btn py-1.5 rounded-md text-xs font-mono font-semibold bg-white hover:bg-slate-50 border border-slate-200 text-slate-700">5</button>
+                <button type="button" data-qty="10" class="qty-preset-btn py-1.5 rounded-md text-xs font-mono font-semibold bg-white hover:bg-slate-50 border border-slate-200 text-slate-700">10</button>
+                <button type="button" data-qty="25" class="qty-preset-btn py-1.5 rounded-md text-xs font-mono font-semibold bg-white hover:bg-slate-50 border border-slate-200 text-slate-700">25</button>
+              </div>
+            </div>
+
+            <!-- Live Cost / Payout Breakdown -->
+            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-2 text-xs overflow-hidden">
+              <div class="flex items-center justify-between gap-3 text-slate-500 min-w-0">
+                <span class="shrink-0">Market Price</span>
+                <span id="ticketPrice" class="font-mono font-semibold text-slate-800 tabular-nums truncate text-right">◈ 0.00</span>
+              </div>
+              <div class="flex items-center justify-between gap-3 text-slate-500 min-w-0">
+                <span class="shrink-0">Buying Power</span>
+                <span id="ticketBalance" class="font-mono font-semibold text-slate-800 tabular-nums truncate text-right">◈ 0.00</span>
+              </div>
+              <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-3 min-w-0">
+                <span id="ticketTotalLabel" class="font-bold text-slate-900 shrink-0">Estimated Cost</span>
+                <span id="ticketTotal" class="font-mono text-sm font-extrabold text-slate-900 tabular-nums truncate text-right">◈ 0.00</span>
+              </div>
+            </div>
+
+            <!-- Inline Validation Error -->
+            <p id="orderErrorMsg" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 break-words"></p>
+
+            <!-- Execute Order Button -->
+            <button id="executeOrderBtn" type="button"
+              class="w-full py-2.5 px-3 rounded-lg font-bold text-sm text-white bg-[#00C805] hover:bg-[#00B004] active:scale-[0.99] transition-all truncate">
+              Buy Shares
+            </button>
+
+            <!-- Your Position Summary -->
+            <div class="pt-3 border-t border-slate-200/80 space-y-2">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-slate-800">Your Position</span>
+                <span id="stakeVotingPower" class="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded truncate">0 Votes</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70 min-w-0 overflow-hidden">
+                  <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">Shares</div>
+                  <div id="stakeShares" class="font-mono font-bold text-slate-900 mt-0.5 tabular-nums truncate">0</div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70 min-w-0 overflow-hidden">
+                  <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">Avg / Return</div>
+                  <div id="stakePnl" class="font-mono font-bold text-slate-900 mt-0.5 tabular-nums truncate">—</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =====================================================
+             TAB 2: FOUNDER'S COMPANY PAGE & MEETINGS
+        ====================================================== -->
+        <div id="tabPanelCompany" class="hidden space-y-5">
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-card">
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+              <div class="space-y-2 max-w-2xl">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">About Company</span>
+                  <span id="founderBadgePill" class="hidden text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 text-white">You are Founder</span>
+                </div>
+                <p id="companyPageTips" class="text-sm text-slate-700 leading-relaxed"></p>
+                <div class="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-500">
+                  <div>Home Site: <a id="companyPageHomeUrl" href="#" target="_blank" rel="noopener noreferrer" class="font-semibold text-slate-900 underline decoration-slate-300"></a></div>
+                  <div>Founder: <strong id="companyPageFounder" class="text-slate-800"></strong></div>
+                  <div>IPO Launch Price: <strong id="companyPageIpoPrice" class="font-mono text-slate-900"></strong></div>
+                </div>
+              </div>
+
+              <!-- Founder Controls -->
+              <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
+                <button id="hostMeetingBtn" type="button"
+                  class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-all">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  Host Company Meeting
+                </button>
+                <span class="text-[11px] text-slate-400 text-right">Protected by company security code</span>
+              </div>
+            </div>
+
+            <!-- IPO Launch Receipt (Private Sealed Pool — zero rival bets revealed) -->
+            <div id="ipoLaunchSummaryBox" class="hidden mt-4 pt-4 border-t border-slate-100">
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 text-xs">
+                <div class="flex items-center gap-2 text-slate-800">
+                  <span class="font-bold text-slate-900">IPO Launch Record:</span>
+                  <span id="ipoRecordSummaryText"></span>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-400">Private Sealed Pool</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Meetings Feed -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Company Meetings &amp; Updates</h3>
+              <span class="text-xs text-slate-400">Shareholders receive verified stake badges in discussion</span>
+            </div>
+            <div id="meetingsList" class="space-y-4"></div>
+          </div>
+        </div>
+
+        <!-- =====================================================
+             TAB 3: SHAREHOLDER VOTES & DECISIONS
+        ====================================================== -->
+        <div id="tabPanelVotes" class="hidden space-y-5">
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Shareholder Governance &amp; Votes</h3>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                Post-IPO ownership matters: every share you hold equals <strong class="text-slate-800">1 voting weight</strong> on company proposals.
+              </p>
+              <div class="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-md bg-slate-100 text-xs font-semibold text-slate-700">
+                Your Voting Power in <span id="govCompanyTicker" class="font-mono font-bold">---</span>:
+                <span id="govVotingShares" class="font-mono font-extrabold text-[#00A804]">0 shares</span>
+              </div>
+            </div>
+            <button id="createProposalBtn" type="button"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-all shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Open Company Vote
+            </button>
+          </div>
+
+          <div id="proposalsList" class="space-y-4"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       MODAL 1: ACCOUNT ONBOARDING
+  ========================================================== -->
+  <div id="onboardingModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-wizard p-6 sm:p-8 animate-fade-slide">
+      <div class="text-center space-y-2 mb-6">
+        <div class="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-white flex items-center justify-center">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 17l5-5 4 4 7-8" />
+            <circle cx="5" cy="7" r="1.4" fill="currentColor" stroke="none" />
+            <path d="M9 7h4" />
+          </svg>
+        </div>
+        <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Welcome to Morse</h2>
+        <p class="text-sm text-slate-500">Use your Morse account — the same username, password and Morse Coins as Morse Chess and ComboCraft.</p>
+      </div>
+
+      <!-- Auth Mode Toggle (Used for Production MySQL Sign In / Registration) -->
+      <div id="authModeToggle" class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg text-xs font-semibold mb-4">
+        <button id="authTabRegister" type="button" class="py-1.5 rounded-md bg-white text-slate-900 shadow-xs transition-all">Create Account</button>
+        <button id="authTabLogin" type="button" class="py-1.5 rounded-md text-slate-500 hover:text-slate-900 transition-all">Sign In</button>
+      </div>
+
+      <div id="onboardError" class="hidden mb-3 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700"></div>
+
+      <form id="onboardingForm" class="space-y-4">
+        <div id="onboardNameGroup" class="hidden">
+          <label for="onboardName" class="block text-xs font-semibold text-slate-700 mb-1.5">Trader Display Name</label>
+          <input id="onboardName" type="text" maxlength="24" placeholder="e.g. Alex Mercer"
+            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label for="onboardHandle" class="block text-xs font-semibold text-slate-700 mb-1.5">Morse Username</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold">@</span>
+            <input id="onboardHandle" type="text" required maxlength="64" autocomplete="username" placeholder="your Morse Chess username"
+              class="w-full pl-8 pr-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+        </div>
+        <div>
+          <label for="onboardPassword" class="block text-xs font-semibold text-slate-700 mb-1.5">Account Password</label>
+          <input id="onboardPassword" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="8+ characters"
+            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+
+        <div id="onboardWalletCallout" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-900">One Morse account everywhere</div>
+            <div class="text-[11px] text-slate-500">New usernames: 8–20 letters, numbers or _ · works on Morse Chess &amp; ComboCraft too</div>
+          </div>
+          <div class="font-mono text-base font-extrabold text-[#00A804]">◈</div>
+        </div>
+
+        <button id="onboardSubmitBtn" type="submit"
+          class="w-full py-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-all">
+          Create Account &amp; Enter Market
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 1b: PICK AN ACCOUNT TYPE (after sign-up / sign-in)
+  ========================================================== -->
+  <div id="accountTypeModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-2xl rounded-2xl border border-slate-200 shadow-wizard p-6 sm:p-8 animate-fade-slide my-auto">
+      <div class="text-center space-y-2 mb-6">
+        <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Pick your investor account</h2>
+        <p class="text-sm text-slate-500">Signed in as <strong id="accountTypeName" class="text-slate-800">you</strong>. Choose how you want to trade.</p>
+      </div>
+      <div id="accountTypeError" class="hidden mb-3 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700"></div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <button id="pickJuniorBtn" type="button" class="text-left p-5 rounded-xl border-2 border-slate-200 hover:border-[#00C805] hover:bg-emerald-50/40 transition-all space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-base font-extrabold text-slate-900">Junior Investor</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Morse Coins</span>
+          </div>
+          <p class="text-xs text-slate-600">Trade with your Morse Coins — the exact same balance as Morse Chess and ComboCraft. No real money.</p>
+          <div class="text-xs text-slate-500">Your balance now: <span id="accountTypeCoins" class="font-mono font-bold text-slate-900">◈ 0</span></div>
+        </button>
+        <button id="pickGraduatedBtn" type="button" class="text-left p-5 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-base font-extrabold text-slate-900">Graduated Investor</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">Real money</span>
+          </div>
+          <p class="text-xs text-slate-600">Buy a trading coin balance with a card. Balances are for trading only — no cash-out.</p>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">Card payments coming soon</div>
+        </button>
+      </div>
+      <div class="mt-5 text-center">
+        <button id="accountTypeSignOutBtn" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Not you? Sign out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: 4-STEP "CREATE COMPANY" WIZARD + SEALED IPO POOL
+  ========================================================== -->
+  <div id="createWizardModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-wizard overflow-hidden my-auto animate-fade-slide">
+      <!-- Top Progress Bar -->
+      <div class="h-1 bg-slate-100 w-full">
+        <div id="wizardProgressBar" class="h-full bg-slate-900 transition-all duration-300" style="width: 25%"></div>
+      </div>
+
+      <div class="p-6 sm:p-8">
+        <!-- Wizard Header -->
+        <div class="flex items-center justify-between mb-5">
+          <span id="wizardStepPill" class="text-xs font-bold px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">
+            Step 1 of 4
+          </span>
+          <button id="closeWizardBtn" type="button" aria-label="Close Wizard"
+            class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Inline Wizard Error Alert -->
+        <div id="wizardError" class="hidden mb-4 px-3.5 py-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700"></div>
+
+        <!-- STEP 1: CORE IDENTITY & SECURITY -->
+        <div id="wizardStep1" class="space-y-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Core Identity &amp; Security</h2>
+            <p class="text-sm text-slate-500 mt-1">Pick or upload a logo, enter your official company name, and set a security code to protect founder actions.</p>
+          </div>
+
+          <div class="space-y-2.5">
+            <label class="block text-xs font-semibold text-slate-700">Company Logo</label>
+            <div class="flex flex-wrap items-center gap-3">
+              <img id="wizStep1LogoPreview" src="" alt="Selected Logo"
+                class="w-14 h-14 rounded-xl object-cover border border-slate-200 bg-slate-50 shrink-0" />
+              <div class="flex-1 min-w-[200px] space-y-2">
+                <div class="flex flex-wrap items-center gap-1.5" id="presetLogoGrid"></div>
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer transition-colors">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  Upload Image
+                  <input id="wizLogoUpload" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label for="wizOfficialName" class="block text-xs font-semibold text-slate-700 mb-1.5">Official Company Name</label>
+              <input id="wizOfficialName" type="text" maxlength="40" placeholder="e.g. Castling Dynamics Inc."
+                class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+            </div>
+            <div>
+              <label for="wizTicker" class="block text-xs font-semibold text-slate-700 mb-1.5">Ticker</label>
+              <input id="wizTicker" type="text" maxlength="5" placeholder="CSTL"
+                class="w-full px-3.5 py-2.5 text-sm font-mono uppercase font-bold border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+            </div>
+          </div>
+
+          <div>
+            <label for="wizSecurityCode" class="block text-xs font-semibold text-slate-700 mb-1.5">Company Security Code</label>
+            <div class="relative">
+              <input id="wizSecurityCode" type="password" minlength="4" maxlength="20" placeholder="Create a 4+ character founder code"
+                class="w-full pl-3.5 pr-16 py-2.5 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+              <button id="toggleWizCodeBtn" type="button"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-900">
+                Show
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Used to re-verify your launch in Step 4 and protect founder meetings &amp; votes.</p>
+          </div>
+        </div>
+
+        <!-- STEP 2: PUBLIC STOREFRONT LOOK & CIRCULAR CROP -->
+        <div id="wizardStep2" class="hidden space-y-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Public Storefront Look</h2>
+            <p class="text-sm text-slate-500 mt-1">Choose the market display name traders see and crop your logo inside a crisp circle.</p>
+          </div>
+
+          <div>
+            <label for="wizDisplayName" class="block text-xs font-semibold text-slate-700 mb-1.5">Market Display Name</label>
+            <input id="wizDisplayName" type="text" maxlength="32" placeholder="e.g. Castling Dynamics"
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-slate-700">Crop Circular Logo</label>
+              <span class="text-[11px] text-slate-400">Drag to center • Slide to zoom</span>
+            </div>
+            <div class="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="relative w-40 h-40 rounded-xl overflow-hidden bg-white border border-slate-200 shrink-0 crop-stage" id="cropStage">
+                <canvas id="cropCanvas" width="240" height="240" class="w-full h-full block"></canvas>
+              </div>
+              <div class="flex-1 w-full space-y-3">
+                <div>
+                  <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
+                    <span>Zoom</span>
+                    <span id="cropZoomLabel" class="font-mono">1.00x</span>
+                  </div>
+                  <input id="cropZoomSlider" type="range" min="1" max="2.6" step="0.02" value="1"
+                    class="w-full accent-slate-900 cursor-pointer" />
+                </div>
+                <div class="p-3 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <img id="wizCroppedMiniPreview" src="" alt="Mini Preview" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0" />
+                    <div class="min-w-0">
+                      <div id="wizPreviewDisplayName" class="text-xs font-bold text-slate-900 truncate">Your Company</div>
+                      <div id="wizPreviewTicker" class="font-mono text-[10px] font-semibold text-slate-400">TICKER</div>
+                    </div>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-[#00A804]">PREVIEW</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: HOME SITE & TRADER TIPS -->
+        <div id="wizardStep3" class="hidden space-y-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Home Site &amp; Tips</h2>
+            <p class="text-sm text-slate-500 mt-1">Add your company's home URL and write notes about how it runs and what traders should watch for.</p>
+          </div>
+
+          <div>
+            <label for="wizHomeUrl" class="block text-xs font-semibold text-slate-700 mb-1.5">Company Home Site URL</label>
+            <input id="wizHomeUrl" type="url" placeholder="https://yourcompany.morse.app"
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+
+          <div>
+            <label for="wizTips" class="block text-xs font-semibold text-slate-700 mb-1.5">Company Overview &amp; Trader Tips</label>
+            <textarea id="wizTips" rows="4" maxlength="360"
+              placeholder="Explain how your company operates, upcoming milestones, and what traders should watch for after the IPO..."
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900 resize-none"></textarea>
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+              <span>Visible on your trading chart &amp; company page</span>
+              <span id="wizTipsCounter">0 / 360</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 4: SECURITY RE-CHECK & IPO PRICE VOTE -->
+        <div id="wizardStep4" class="hidden space-y-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Security Re-Check &amp; IPO Vote</h2>
+            <p class="text-sm text-slate-500 mt-1">Sign in again with your company security code to lock in the launch, then cast your starting IPO price vote.</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3">
+            <div id="wizConfirmAvatar" class="w-9 h-9 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">A</div>
+            <div class="min-w-0">
+              <div id="wizConfirmUser" class="text-xs font-bold text-slate-900 truncate">Account Name</div>
+              <div class="text-[11px] text-slate-500">Confirming launch authorization</div>
+            </div>
+          </div>
+
+          <div>
+            <label for="wizRecheckCode" class="block text-xs font-semibold text-slate-700 mb-1.5">Re-enter Company Security Code</label>
+            <input id="wizRecheckCode" type="password" placeholder="Enter the security code you set in Step 1"
+              class="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="wizInitialVotePrice" class="text-xs font-bold text-slate-900">Your IPO Price Vote (Morse Coins)</label>
+              <span class="text-[11px] font-semibold text-[#00A804]">Standard Launch Vote</span>
+            </div>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono font-bold text-slate-500">◈</span>
+              <input id="wizInitialVotePrice" type="number" min="1" max="100000" step="0.5" value="25"
+                class="w-full pl-9 pr-4 py-2.5 text-base font-mono font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900 tabular-nums" />
+            </div>
+            <p class="text-[11px] text-slate-500">
+              Range: ◈ 1 to ◈ 100,000. All launch participants submit private price votes. Next: the sealed IPO Prediction Pool.
+            </p>
+          </div>
+        </div>
+
+        <!-- PHASE 5: SEALED IPO PREDICTION POOL (ALL OTHER BETS HIDDEN) -->
+        <div id="wizardStepIpoBet" class="hidden space-y-5">
+          <div>
+            <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 mb-1.5">
+              Morse Coins Only • Sealed Pool
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">IPO Prediction Pool</h2>
+            <p class="text-sm text-slate-500 mt-1">
+              Wager 5+ Morse coins on what you think the final IPO price will open at. Other players' bets are completely hidden—closest guess wins the pot.
+            </p>
+          </div>
+
+          <!-- Sealed Privacy Status Card (Zero other bets visible) -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0110 0v4" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900">Blind Prediction Round</div>
+                <div id="ipoSealedParticipantsText" class="text-[11px] text-slate-500">Launch traders have locked in sealed entries (all bets hidden)</div>
+              </div>
+            </div>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded bg-white border border-slate-200 text-slate-600 shrink-0">Sealed</span>
+          </div>
+
+          <!-- Mock Morse Wallet Checkout Card -->
+          <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-4">
+            <div class="flex items-center justify-between text-xs pb-2.5 border-b border-slate-100">
+              <span class="font-bold text-slate-800">Morse Wallet Checkout</span>
+              <span class="font-mono text-slate-500">Balance: <strong id="ipoWalletBal" class="text-slate-900">◈ 0.00</strong></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="ipoPredictedPrice" class="block text-xs font-semibold text-slate-700 mb-1">Your Predicted IPO Price</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 font-mono font-bold text-slate-400">◈</span>
+                  <input id="ipoPredictedPrice" type="number" min="1" max="100000" step="0.5" value="28"
+                    class="w-full pl-8 pr-3 py-2 text-sm font-mono font-bold border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900 tabular-nums" />
+                </div>
+              </div>
+              <div>
+                <label for="ipoBetAmount" class="block text-xs font-semibold text-slate-700 mb-1">Your Wager (Min 5 Morse)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 font-mono font-bold text-amber-600">◈</span>
+                  <input id="ipoBetAmount" type="number" min="5" max="1000000" step="1" value="10"
+                    class="w-full pl-8 pr-3 py-2 text-sm font-mono font-bold border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900 tabular-nums" />
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] text-slate-400 mr-1">Quick bet:</span>
+              <button type="button" data-bet="5" class="ipo-bet-chip px-2.5 py-1 rounded text-xs font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">◈ 5</button>
+              <button type="button" data-bet="15" class="ipo-bet-chip px-2.5 py-1 rounded text-xs font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">◈ 15</button>
+              <button type="button" data-bet="30" class="ipo-bet-chip px-2.5 py-1 rounded text-xs font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">◈ 30</button>
+              <button type="button" data-bet="75" class="ipo-bet-chip px-2.5 py-1 rounded text-xs font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">◈ 75</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PHASE 6: IPO LAUNCH RESULT (OTHER BETS STAY STRICTLY HIDDEN) -->
+        <div id="wizardStepIpoResult" class="hidden space-y-5">
+          <div class="text-center space-y-2">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-50 border border-emerald-200 text-[#00A804] text-xs font-bold">
+              IPO Officially Listed!
+            </div>
+            <h2 id="ipoResCompanyTitle" class="text-2xl font-extrabold text-slate-900 tracking-tight">Company Live</h2>
+            <div class="pt-1">
+              <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Official Averaged Launch Price</div>
+              <div id="ipoResFinalPrice" class="font-mono text-4xl font-extrabold text-[#00C805] tabular-nums mt-0.5">◈ 0.00</div>
+            </div>
+          </div>
+
+          <div id="ipoResWinnerCard" class="p-4 rounded-xl border text-center space-y-1">
+            <div id="ipoResWinnerHeadline" class="text-sm font-extrabold"></div>
+            <div id="ipoResWinnerSub" class="text-xs"></div>
+          </div>
+
+          <!-- Your Own Sealed Entry Summary Only -->
+          <div id="ipoResYourSummary" class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs"></div>
+        </div>
+
+        <!-- Wizard Footer Actions -->
+        <div id="wizardFooter" class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+          <button id="wizBackBtn" type="button"
+            class="px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+            Back
+          </button>
+          <button id="wizNextBtn" type="button"
+            class="px-6 py-2.5 rounded-lg text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white transition-all">
+            Continue
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: FOUNDER SECURITY & ACTION MODAL (MEETING / VOTE)
+  ========================================================== -->
+  <div id="founderActionModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-wizard p-6 animate-fade-slide space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="founderModalTitle" class="text-lg font-extrabold text-slate-900">Founder Action</h3>
+        <button id="closeFounderModalBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 flex items-center justify-center">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="founderModalError" class="hidden px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700"></div>
+
+      <!-- Security Code Gate -->
+      <div id="founderSecurityGate" class="space-y-2.5">
+        <p class="text-xs text-slate-500">Enter this company's security code to verify founder privileges.</p>
+        <input id="founderVerifyCodeInput" type="password" placeholder="Company Security Code"
+          class="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        <p id="founderDemoHint" class="hidden text-[11px] text-slate-400"></p>
+      </div>
+
+      <!-- Form Fields: Host Meeting -->
+      <div id="founderMeetingFields" class="hidden space-y-3">
+        <div>
+          <label for="meetingTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Meeting Title</label>
+          <input id="meetingTitleInput" type="text" maxlength="80" placeholder="e.g. Q4 Expansion & Product Roadmap"
+            class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label for="meetingTagInput" class="block text-xs font-semibold text-slate-700 mb-1">Type</label>
+          <select id="meetingTagInput" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-slate-900">
+            <option value="Live Meeting">Live Meeting</option>
+            <option value="Roadmap Session">Roadmap Session</option>
+            <option value="Announcement">Announcement</option>
+            <option value="Earnings Update">Earnings Update</option>
+          </select>
+        </div>
+        <div>
+          <label for="meetingBodyInput" class="block text-xs font-semibold text-slate-700 mb-1">Agenda / Notes</label>
+          <textarea id="meetingBodyInput" rows="3" maxlength="400" placeholder="Share updates, strategic moves, or questions for shareholders..."
+            class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900 resize-none"></textarea>
+        </div>
+      </div>
+
+      <!-- Form Fields: Open Shareholder Vote -->
+      <div id="founderVoteFields" class="hidden space-y-3">
+        <div>
+          <label for="voteTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Proposal Question</label>
+          <input id="voteTitleInput" type="text" maxlength="90" placeholder="e.g. Should we reinvest profits into Morse Relay Nodes?"
+            class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label for="voteDescInput" class="block text-xs font-semibold text-slate-700 mb-1">Details</label>
+          <textarea id="voteDescInput" rows="2" maxlength="240" placeholder="Explain how this decision shapes the company..."
+            class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900 resize-none"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="voteOptA" class="block text-[11px] font-semibold text-slate-600 mb-1">Option A</label>
+            <input id="voteOptA" type="text" value="Approve Proposal"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+          <div>
+            <label for="voteOptB" class="block text-[11px] font-semibold text-slate-600 mb-1">Option B</label>
+            <input id="voteOptB" type="text" value="Keep Current Plan"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancelFounderModalBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+        <button id="submitFounderModalBtn" type="button" class="px-5 py-2 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 4: WALLET & PROFILE MODAL
+  ========================================================== -->
+  <div id="walletModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl border border-slate-200 shadow-wizard p-6 animate-fade-slide space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div id="walletModalAvatar" class="w-10 h-10 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-sm">A</div>
+          <div>
+            <div id="walletModalName" class="text-sm font-bold text-slate-900">Trader</div>
+            <div id="walletModalHandle" class="text-xs text-slate-400">@trader</div>
+          </div>
+        </div>
+        <button id="closeWalletModalBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 flex items-center justify-center">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Morse Coin Wallet</div>
+        <div id="walletModalCoins" class="font-mono text-3xl font-extrabold text-slate-900 tabular-nums">◈ 0.00</div>
+        <div id="walletModalSub" class="text-[11px] text-slate-500">Earned in Morse Chess • Zero real money</div>
+      </div>
+
+      <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span id="walletSyncTitle" class="text-xs font-bold text-amber-900">Shared with Morse Chess &amp; ComboCraft</span>
+          <span id="walletTypeBadge" class="font-mono text-xs font-bold text-amber-700">Junior</span>
+        </div>
+        <p id="walletSyncText" class="text-[11px] text-amber-800/80">Won coins in a Morse Chess match or ComboCraft? They are already in this balance. Tap to refresh it.</p>
+        <button id="claimChessBonusBtn" type="button"
+          class="w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors">
+          Refresh Morse Coins Balance
+        </button>
+        <button id="switchAccountTypeBtn" type="button" class="w-full py-1.5 rounded-lg border border-amber-300 text-amber-800 text-[11px] font-bold hover:bg-amber-100">Change account type</button>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button id="resetDemoBtn" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700">Reset Market Data</button>
+        <button id="doneWalletBtn" type="button" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TOAST NOTIFICATION CONTAINER (NO alert() OR confirm())
+  ========================================================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- =========================================================
+       APPLICATION JAVASCRIPT
+  ========================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------
+         1. SVG PRESET LOGOS & NUMBER/TEXT UTILITIES
+      -------------------------------------------------------- */
+      const STORAGE_KEY = 'morse_exchange_state_v2';
+      const SESSION_TOKEN_KEY = 'morse_exchange_token_v2';
+      const API_BASE = window.MORSE_API_BASE || 'api.php';
+      let activeApiPrefix = API_BASE;
+      let csrfToken = '';
+      let account = null;
+      let apiOnline = false;
+      let authToken = null;
+      let authMode = 'register';
+
+      try {
+        authToken = localStorage.getItem(SESSION_TOKEN_KEY);
+      } catch (err) {
+        authToken = null;
+      }
+
+      function setAuthToken(token) {
+        authToken = token || null;
+        try {
+          if (authToken) localStorage.setItem(SESSION_TOKEN_KEY, authToken);
+          else localStorage.removeItem(SESSION_TOKEN_KEY);
+        } catch (err) {
+          // Ignore storage restrictions
+        }
+      }
+
+      // Signed in with the shared HttpOnly Morse session cookie (no tokens in localStorage).
+      try { localStorage.removeItem(SESSION_TOKEN_KEY); } catch (err) { /* ignore */ }
+      authToken = null;
+
+      async function apiRequest(path, options = {}) {
+        const headers = { 'Content-Type': 'application/json', 'X-Morse-Exchange': '1', ...(options.headers || {}) };
+        if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+        const route = String(path).replace(/^\/api(?=\/|$)/, '').replace(/^\/+/, '');
+        const url = activeApiPrefix.endsWith('.php')
+          ? `${activeApiPrefix}?route=${encodeURIComponent(route).replace(/%2F/g, '/')}`
+          : `${activeApiPrefix}/${route}`;
+        const res = await fetch(url, { ...options, headers, credentials: 'same-origin', cache: 'no-store' });
+        const data = await res.json().catch(() => ({}));
+        if (data && data.account) {
+          account = data.account;
+          csrfToken = account.csrf || '';
+        }
+        if (!res.ok) {
+          const err = new Error(data.error || `Request failed (${res.status})`);
+          err.status = res.status;
+          err.data = data;
+          throw err;
+        }
+        return data;
+      }
+
+      function updateDbStatusBadge() {
+        const badge = document.getElementById('dbStatusBadge');
+        const dot = document.getElementById('dbStatusDot');
+        const label = document.getElementById('dbStatusLabel');
+        if (!badge) return;
+        if (apiOnline) {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-emerald-200 bg-emerald-50 text-[#00A804]';
+          dot.className = 'w-2 h-2 rounded-full bg-[#00C805]';
+          label.textContent = 'Live · Morse Coins';
+          document.getElementById('resetDemoBtn').textContent = 'Sign Out';
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600';
+          dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          label.textContent = 'Local Preview';
+          document.getElementById('resetDemoBtn').textContent = 'Reset Market Data';
+        }
+      }
+
+      function applyServerPayload(payload) {
+        if (!payload) return;
+        if (payload.user !== undefined) state.user = payload.user;
+        if (Array.isArray(payload.companies) && payload.companies.length > 0) {
+          state.companies = payload.companies;
+          if (!state.companies.some(c => c.id === state.ui.activeCompanyId)) {
+            state.ui.activeCompanyId = state.companies[0].id;
+          }
+        }
+        if (payload.portfolio) state.portfolio = payload.portfolio;
+        if (payload.account) {
+          account = payload.account;
+          csrfToken = account.csrf || '';
+        }
+        if (payload.user === null) state.portfolio = {};
+      }
+
+      function showAccountTypePicker() {
+        if (!state.user) return;
+        document.getElementById('accountTypeName').textContent = state.user.name;
+        document.getElementById('accountTypeCoins').textContent = fmtCoins(state.user.accountType === 'graduated' ? 0 : state.user.coins);
+        document.getElementById('accountTypeError').classList.add('hidden');
+        document.getElementById('onboardingModal').classList.add('hidden');
+        document.getElementById('accountTypeModal').classList.remove('hidden');
+      }
+
+      function afterSignedIn() {
+        document.getElementById('onboardingModal').classList.add('hidden');
+        if (account && account.needsType) {
+          showAccountTypePicker();
+        } else {
+          document.getElementById('accountTypeModal').classList.add('hidden');
+        }
+      }
+
+      async function pickAccountType(type) {
+        const errEl = document.getElementById('accountTypeError');
+        errEl.classList.add('hidden');
+        try {
+          const res = await apiRequest('/account/type', { method: 'POST', body: JSON.stringify({ type }) });
+          applyServerPayload(res);
+          document.getElementById('accountTypeModal').classList.add('hidden');
+          document.getElementById('walletModal').classList.add('hidden');
+          renderAll();
+          showToast(type === 'junior'
+            ? `Junior Investor: trading with your ${fmtCoins(state.user.coins)} Morse Coins.`
+            : 'Graduated Investor: card payments coming soon.', 'success');
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove('hidden');
+        }
+      }
+
+      async function probeBackendAndBootstrap() {
+        if (window.location.protocol === 'file:') {
+          apiOnline = false;
+          updateDbStatusBadge();
+          return false;
+        }
+        const candidates = [API_BASE];
+        for (const base of candidates) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 1600);
+          try {
+            const healthUrl = base.endsWith('.php') ? `${base}?route=health` : `${base}/health`;
+            const res = await fetch(healthUrl, { signal: controller.signal });
+            clearTimeout(timer);
+            if (!res.ok) continue;
+            const health = await res.json();
+            if (health && health.ok) {
+              activeApiPrefix = base;
+              apiOnline = true;
+              updateDbStatusBadge();
+              const data = await apiRequest('/bootstrap');
+              applyServerPayload(data);
+              return true;
+            }
+          } catch (err) {
+            clearTimeout(timer);
+          }
+        }
+        apiOnline = false;
+        updateDbStatusBadge();
+        return false;
+      }
+
+      // Same SVG logo builder as the PHP API (was missing on the page, which stopped the whole script).
+      function makeSvgLogo(bgHex, fgHex, iconPath) {
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">'
+          + '<rect width="120" height="120" fill="' + bgHex + '"/>'
+          + '<g fill="none" stroke="' + fgHex + '" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">'
+          + iconPath + '</g></svg>';
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      const PRESET_LOGOS = [
+        {
+          name: 'Rook Tower',
+          url: makeSvgLogo('#0F172A', '#34D399', '<path d="M36 92h48M42 92V50h36v42M38 50V32h12v8h10v-8h10v8h12v18"/>')
+        },
+        {
+          name: 'Signal Pulse',
+          url: makeSvgLogo('#ECFDF5', '#059669', '<path d="M22 66h18l10-26 14 44 12-30 8 12h14"/><circle cx="34" cy="36" r="5" fill="#059669" stroke="none"/>')
+        },
+        {
+          name: 'Crown Grid',
+          url: makeSvgLogo('#EFF6FF', '#2563EB', '<path d="M28 84l8-42 24 20 24-20 8 42H28z"/><circle cx="60" cy="30" r="6" fill="#2563EB" stroke="none"/>')
+        },
+        {
+          name: 'Crimson Bolt',
+          url: makeSvgLogo('#FEF2F2', '#E11D48', '<path d="M66 24L34 66h24l-4 30 32-42H62l4-30z"/>')
+        },
+        {
+          name: 'Amber Orbit',
+          url: makeSvgLogo('#FFFBEB', '#D97706', '<circle cx="60" cy="60" r="26"/><path d="M22 60h76M60 22v76"/><circle cx="60" cy="60" r="8" fill="#D97706" stroke="none"/>')
+        },
+        {
+          name: 'Slate Diamond',
+          url: makeSvgLogo('#F8FAFC', '#0F172A', '<path d="M60 22l34 38-34 38-34-38 34-38z"/><path d="M60 40l18 20-18 20-18-20 18-20z"/>')
+        }
+      ];
+
+      function fmtCoins(num) {
+        const val = Number(num || 0);
+        if (!Number.isFinite(val)) return '◈ 0.00';
+        const abs = Math.abs(val);
+        const sign = val < 0 ? '-' : '';
+        if (abs >= 1e15) return `${sign}◈ ${(abs / 1e15).toFixed(2)}Q`;
+        if (abs >= 1e12) return `${sign}◈ ${(abs / 1e12).toFixed(2)}T`;
+        if (abs >= 1e9) return `${sign}◈ ${(abs / 1e9).toFixed(2)}B`;
+        if (abs >= 1e6) return `${sign}◈ ${(abs / 1e6).toFixed(2)}M`;
+        return `${sign}◈ ` + abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function fmtNum(num) {
+        const val = Number(num || 0);
+        if (!Number.isFinite(val)) return '0.00';
+        const abs = Math.abs(val);
+        const sign = val < 0 ? '-' : '';
+        if (abs >= 1e15) return `${sign}${(abs / 1e15).toFixed(2)}Q`;
+        if (abs >= 1e12) return `${sign}${(abs / 1e12).toFixed(2)}T`;
+        if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(2)}B`;
+        if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(2)}M`;
+        if (abs >= 1e5) return `${sign}${(abs / 1e3).toFixed(1)}K`;
+        return `${sign}` + abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function fmtSharesCount(qty) {
+        const val = Math.floor(Number(qty || 0));
+        if (val >= 1e6) return (val / 1e6).toFixed(2) + 'M';
+        return val.toLocaleString('en-US');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeUrl(url) {
+        const trimmed = String(url || '').trim();
+        if (!trimmed) return 'https://morse.app';
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        return 'https://' + trimmed;
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const palette = {
+          success: 'bg-white border-emerald-200 text-slate-900',
+          error: 'bg-white border-rose-200 text-rose-800',
+          info: 'bg-white border-slate-200 text-slate-800'
+        }[type] || 'bg-white border-slate-200 text-slate-800';
+        const dot = {
+          success: 'bg-[#00C805]',
+          error: 'bg-[#FF3B30]',
+          info: 'bg-slate-900'
+        }[type] || 'bg-slate-900';
+
+        el.className = `pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border shadow-lg text-xs font-semibold animate-fade-slide ${palette}`;
+        el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${dot}"></span><span class="leading-snug">${escapeHtml(message)}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      }
+
+      /* -------------------------------------------------------
+         2. CANDLE GENERATION & SEED COMPANIES
+      -------------------------------------------------------- */
+      function generateCandleHistory(ipoPrice, count, drift, volScale) {
+        const candles = [];
+        const now = Date.now();
+        const stepMs = 60 * 1000;
+        let prevClose = ipoPrice;
+
+        for (let i = 0; i < count; i++) {
+          const t = now - (count - 1 - i) * stepMs;
+          const open = prevClose;
+          const shock = (Math.random() - 0.48 + drift) * volScale;
+          const close = Math.max(0.25, +(open * (1 + shock)).toFixed(2));
+          const spread = Math.max(0.08, Math.abs(close - open) * (0.4 + Math.random() * 1.1));
+          const high = +(Math.max(open, close) + spread * (0.3 + Math.random() * 0.7)).toFixed(2);
+          const low = Math.max(0.15, +(Math.min(open, close) - spread * (0.3 + Math.random() * 0.7)).toFixed(2));
+          const volume = Math.floor(18 + Math.random() * 110 + Math.abs(close - open) * 28);
+          candles.push({ t, o: open, h: high, l: low, c: close, v: volume });
+          prevClose = close;
+        }
+        return candles;
+      }
+
+      function createSeedCompanies() {
+        const specs = [
+          {
+            id: 'cmp_rook',
+            officialName: 'Rook Signal Labs Ltd.',
+            displayName: 'Rook Signal',
+            ticker: 'ROOK',
+            logo: PRESET_LOGOS[0].url,
+            homeUrl: 'https://rooksignal.morse.app',
+            tips: 'Builds low-latency Morse chess clocks and telemetry relays. Watch for sharp volume spikes right after tournament weekends.',
+            founderName: 'Elena Vance',
+            founderHandle: '@evance',
+            securityCode: 'rook123',
+            ipoPrice: 28.00,
+            drift: 0.008,
+            vol: 0.024,
+            meetings: [
+              {
+                id: 'm_rook_1',
+                title: 'Q3 Relay Hardware Rollout & Tournament Roadmap',
+                tag: 'Roadmap Session',
+                date: '2 hours ago',
+                author: 'Elena Vance',
+                body: 'Our Version 4 optical Morse boards shipped to 14 chess clubs. Next month we open shareholder voting on whether to subsidize junior leagues.',
+                replies: [
+                  { author: 'Milo K.', shares: 42, text: 'Strong rollout—holding my shares through the championship.' }
+                ]
+              }
+            ],
+            proposals: [
+              {
+                id: 'p_rook_1',
+                title: 'Expand Morse Chess Arena sponsorships this quarter?',
+                desc: 'Allocates treasury coins to prize pools to boost brand adoption and trading volume.',
+                options: [
+                  { label: 'Approve Sponsorships', votes: 165 },
+                  { label: 'Save Treasury Coins', votes: 78 }
+                ],
+                userVotedIdx: null
+              }
+            ]
+          },
+          {
+            id: 'cmp_dash',
+            officialName: 'DashDot Logistics Corp.',
+            displayName: 'DashDot',
+            ticker: 'DDOT',
+            logo: PRESET_LOGOS[1].url,
+            homeUrl: 'https://dashdot.morse.app',
+            tips: 'Steady, defensive signal-routing utility with low drawdowns. Popular among long-term shareholders collecting governance influence.',
+            founderName: 'Marcus Chen',
+            founderHandle: '@mchen',
+            securityCode: 'ddot123',
+            ipoPrice: 16.50,
+            drift: 0.005,
+            vol: 0.018,
+            meetings: [
+              {
+                id: 'm_dash_1',
+                title: 'Uptime Report: 99.98% Across All Code Nodes',
+                tag: 'Announcement',
+                date: 'Yesterday',
+                author: 'Marcus Chen',
+                body: 'Zero packet drops during peak blitz matches. Expanding bandwidth capacity in Q4.',
+                replies: []
+              }
+            ],
+            proposals: [
+              {
+                id: 'p_dash_1',
+                title: 'Launch open API for community analytics bots?',
+                desc: 'Lets traders build custom Morse signal trackers on top of DashDot.',
+                options: [
+                  { label: 'Open Public API', votes: 210 },
+                  { label: 'Keep Internal Only', votes: 64 }
+                ],
+                userVotedIdx: null
+              }
+            ]
+          },
+          {
+            id: 'cmp_kron',
+            officialName: 'Kronos Endgame Holdings',
+            displayName: 'Kronos Grid',
+            ticker: 'KRON',
+            logo: PRESET_LOGOS[2].url,
+            homeUrl: 'https://kronosgrid.morse.app',
+            tips: 'High-beta AI endgame solver studio. Expect wide red and green candles around model benchmark drops.',
+            founderName: 'Sora Takahashi',
+            founderHandle: '@sora_t',
+            securityCode: 'kron123',
+            ipoPrice: 54.00,
+            drift: -0.004,
+            vol: 0.032,
+            meetings: [
+              {
+                id: 'm_kron_1',
+                title: 'Neural Tablebase v2 Preview',
+                tag: 'Live Meeting',
+                date: '4 hours ago',
+                author: 'Sora Takahashi',
+                body: 'Compressed 7-piece endgame lookups by 60%. Community beta opens to all shareholders holding 5+ shares.',
+                replies: []
+              }
+            ],
+            proposals: [
+              {
+                id: 'p_kron_1',
+                title: 'Require 5+ shares for early access to Solver v2?',
+                desc: 'Rewards loyal KRON holders with first-week testing rights.',
+                options: [
+                  { label: 'Yes — 5+ Share Gate', votes: 140 },
+                  { label: 'Open to Everyone', votes: 112 }
+                ],
+                userVotedIdx: null
+              }
+            ]
+          },
+          {
+            id: 'cmp_volt',
+            officialName: 'Crimson Bolt Blitz Co.',
+            displayName: 'Bolt Blitz',
+            ticker: 'BOLT',
+            logo: PRESET_LOGOS[3].url,
+            homeUrl: 'https://boltblitz.morse.app',
+            tips: 'Runs 1-minute bullet tournaments funded in Morse coins. Momentum traders love its fast intraday swings.',
+            founderName: 'Devon Brooks',
+            founderHandle: '@dbrooks',
+            securityCode: 'bolt123',
+            ipoPrice: 12.00,
+            drift: 0.011,
+            vol: 0.035,
+            meetings: [],
+            proposals: []
+          },
+          {
+            id: 'cmp_orb',
+            officialName: 'Amber Orbit Clearinghouse',
+            displayName: 'Amber Orbit',
+            ticker: 'ORBT',
+            logo: PRESET_LOGOS[4].url,
+            homeUrl: 'https://amberorbit.morse.app',
+            tips: 'Cross-league coin settlement desk. Tends to move steadily alongside overall market liquidity.',
+            founderName: 'Nadia Patel',
+            founderHandle: '@npatel',
+            securityCode: 'orbt123',
+            ipoPrice: 36.00,
+            drift: 0.002,
+            vol: 0.016,
+            meetings: [],
+            proposals: []
+          }
+        ];
+
+        return specs.map(s => {
+          const candles = generateCandleHistory(s.ipoPrice, 44, s.drift, s.vol);
+          return {
+            ...s,
+            status: 'LIVE',
+            isDemo: true,
+            candles,
+            currentPrice: candles[candles.length - 1].c,
+            ipoRecord: null
+          };
+        });
+      }
+
+      /* -------------------------------------------------------
+         3. APPLICATION STATE & PERSISTENCE
+      -------------------------------------------------------- */
+      let state = {
+        user: null,
+        companies: [],
+        portfolio: {},
+        ui: {
+          activeCompanyId: 'cmp_rook',
+          workspaceTab: 'trade',
+          timeframe: '1m',
+          orderSide: 'buy',
+          dirFilter: 'all',
+          search: '',
+          liveSim: true
+        }
+      };
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            user: state.user,
+            companies: state.companies,
+            portfolio: state.portfolio,
+            activeCompanyId: state.ui.activeCompanyId
+          }));
+        } catch (err) {
+          // Storage quota or private browsing fallback
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.companies) && parsed.companies.length > 0) {
+              state.user = parsed.user || null;
+              state.companies = parsed.companies;
+              state.portfolio = parsed.portfolio || {};
+              state.ui.activeCompanyId = parsed.activeCompanyId || parsed.companies[0].id;
+              return;
+            }
+          }
+        } catch (err) {
+          // Fallback to clean seed
+        }
+        state.companies = createSeedCompanies();
+        state.ui.activeCompanyId = state.companies[0].id;
+      }
+
+      function getActiveCompany() {
+        return state.companies.find(c => c.id === state.ui.activeCompanyId) || state.companies[0];
+      }
+
+      /* -------------------------------------------------------
+         4. LIVE MARKET ENGINE & CANDLESTICK AGGREGATION
+      -------------------------------------------------------- */
+      let marketTimer = null;
+
+      function applyPriceTick(company, pctMove, extraVolume) {
+        if (!company || !company.candles || company.candles.length === 0) return;
+        const last = company.candles[company.candles.length - 1];
+        const nextPrice = Math.max(0.25, +(company.currentPrice * (1 + pctMove)).toFixed(2));
+        const now = Date.now();
+        const volAdd = Math.max(2, Math.floor(extraVolume || (4 + Math.random() * 20)));
+
+        // Start a fresh candle every 15 seconds for lively candlestick motion
+        if (now - last.t >= 15000) {
+          const open = last.c;
+          const high = Math.max(open, nextPrice);
+          const low = Math.min(open, nextPrice);
+          company.candles.push({
+            t: now,
+            o: open,
+            h: high,
+            l: low,
+            c: nextPrice,
+            v: volAdd
+          });
+          if (company.candles.length > 180) {
+            company.candles.shift();
+          }
+        } else {
+          last.c = nextPrice;
+          last.h = Math.max(last.h, nextPrice);
+          last.l = Math.min(last.l, nextPrice);
+          last.v += volAdd;
+        }
+        company.currentPrice = nextPrice;
+      }
+
+      function startMarketLoop() {
+        if (marketTimer) clearInterval(marketTimer);
+        marketTimer = setInterval(async () => {
+          if (!state.ui.liveSim) return;
+          if (apiOnline) {
+            try {
+              const data = await apiRequest('/api/bootstrap');
+              applyServerPayload(data);
+              renderHeaderAndSummary();
+              renderDirectory();
+              renderCompanyHeader();
+              renderOrderTicket();
+              if (state.ui.workspaceTab === 'trade') {
+                renderCandlestickChart();
+              }
+            } catch (err) {
+              // Silent retry on next poll interval
+            }
+            return;
+          }
+          state.companies.forEach(c => {
+            const move = (Math.random() - 0.495) * 0.015;
+            applyPriceTick(c, move);
+          });
+          renderHeaderAndSummary();
+          renderDirectory();
+          renderCompanyHeader();
+          renderOrderTicket();
+          if (state.ui.workspaceTab === 'trade') {
+            renderCandlestickChart();
+          }
+        }, 2500);
+      }
+
+      function aggregateCandles(rawCandles, tf) {
+        if (!rawCandles || rawCandles.length === 0) return [];
+        const bucketSize = { '1m': 1, '5m': 2, '1H': 4, '1D': 6, 'IPO': 1 }[tf] || 1;
+        let source = rawCandles;
+        if (tf === '1m') source = rawCandles.slice(-36);
+        else if (tf === '5m') source = rawCandles.slice(-64);
+        else if (tf === '1H') source = rawCandles.slice(-110);
+        else if (tf === '1D' || tf === 'IPO') source = rawCandles;
+
+        if (bucketSize === 1) return source;
+
+        const out = [];
+        for (let i = 0; i < source.length; i += bucketSize) {
+          const chunk = source.slice(i, i + bucketSize);
+          out.push({
+            t: chunk[0].t,
+            o: chunk[0].o,
+            h: Math.max(...chunk.map(x => x.h)),
+            l: Math.min(...chunk.map(x => x.l)),
+            c: chunk[chunk.length - 1].c,
+            v: chunk.reduce((acc, x) => acc + x.v, 0)
+          });
+        }
+        return out;
+      }
+
+      function formatCandleTime(ts, tf) {
+        const d = new Date(ts);
+        if (tf === 'IPO' || tf === '1D') {
+          return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+
+      /* -------------------------------------------------------
+         5. INTERACTIVE HIGH-DPI CANDLESTICK CHART + EXPAND MODE
+      -------------------------------------------------------- */
+      const chartCanvas = document.getElementById('candlestickCanvas');
+      const chartContainer = document.getElementById('chartContainer');
+      const chartTooltip = document.getElementById('chartTooltip');
+      let chartHoverIndex = -1;
+      let displayedCandles = [];
+      let isChartExpanded = false;
+      let lastAxisRightWidth = 74;
+
+      function syncExpandedHeader() {
+        const c = getActiveCompany();
+        if (!c) return;
+        const diff = c.currentPrice - c.ipoPrice;
+        const pct = c.ipoPrice > 0 ? (diff / c.ipoPrice) * 100 : 0;
+        const isUp = diff >= 0;
+
+        document.getElementById('expandedCompanyLogo').src = c.logo;
+        document.getElementById('expandedCompanyName').textContent = c.displayName;
+        document.getElementById('expandedCompanyTicker').textContent = c.ticker;
+        document.getElementById('expandedCompanyPrice').textContent = fmtCoins(c.currentPrice);
+        const chg = document.getElementById('expandedCompanyChange');
+        chg.textContent = `${isUp ? '+' : ''}${pct.toFixed(2)}%`;
+        chg.className = `font-mono text-xs font-bold tabular-nums ${isUp ? 'text-[#00B805]' : 'text-[#FF3B30]'}`;
+      }
+
+      function setChartExpanded(expand) {
+        isChartExpanded = !!expand;
+        const card = document.getElementById('candlestickCard');
+        const backdrop = document.getElementById('chartExpandBackdrop');
+        const expHeader = document.getElementById('expandedChartHeader');
+        const tipsStrip = document.getElementById('chartTipsStrip');
+        const label = document.getElementById('expandChartLabel');
+        const icon = document.getElementById('expandChartIcon');
+
+        card.classList.toggle('chart-expanded', isChartExpanded);
+        backdrop.classList.toggle('hidden', !isChartExpanded);
+        expHeader.classList.toggle('hidden', !isChartExpanded);
+        expHeader.classList.toggle('flex', isChartExpanded);
+        tipsStrip.classList.toggle('hidden', isChartExpanded);
+        document.body.style.overflow = isChartExpanded ? 'hidden' : '';
+
+        if (isChartExpanded) {
+          label.textContent = 'Minimize';
+          icon.innerHTML = '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />';
+          syncExpandedHeader();
+        } else {
+          label.textContent = 'Expand';
+          icon.innerHTML = '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />';
+        }
+
+        requestAnimationFrame(() => renderCandlestickChart());
+      }
+
+      function renderCandlestickChart() {
+        const company = getActiveCompany();
+        if (!company || !chartCanvas || !chartContainer) return;
+
+        const rect = chartContainer.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        chartCanvas.width = Math.floor(rect.width * dpr);
+        chartCanvas.height = Math.floor(rect.height * dpr);
+
+        const ctx = chartCanvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const W = rect.width;
+        const H = rect.height;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, W, H);
+
+        displayedCandles = aggregateCandles(company.candles, state.ui.timeframe);
+        if (displayedCandles.length === 0) return;
+
+        const padLeft = 14;
+        const padTop = 18;
+        const padBottom = 26;
+        const volHeight = Math.max(40, (H - padTop - padBottom) * 0.20);
+        const priceHeight = H - padTop - padBottom - volHeight - 10;
+
+        let minP = Math.min(...displayedCandles.map(c => c.l));
+        let maxP = Math.max(...displayedCandles.map(c => c.h));
+        if (state.ui.timeframe === 'IPO') {
+          minP = Math.min(minP, company.ipoPrice);
+          maxP = Math.max(maxP, company.ipoPrice);
+        }
+        const range = Math.max(0.5, maxP - minP);
+        minP = Math.max(0.05, minP - range * 0.1);
+        maxP = maxP + range * 0.1;
+
+        // Dynamic right-axis width so prices never clip
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        const sampleAxisW = Math.max(
+          ctx.measureText(fmtNum(maxP)).width,
+          ctx.measureText(fmtNum(company.currentPrice)).width
+        );
+        const padRight = Math.max(66, Math.min(118, Math.ceil(sampleAxisW + 20)));
+        lastAxisRightWidth = padRight;
+        const plotW = Math.max(40, W - padLeft - padRight);
+
+        const maxVol = Math.max(1, ...displayedCandles.map(c => c.v));
+        const priceToY = (p) => padTop + (1 - (p - minP) / (maxP - minP)) * priceHeight;
+        const volBaseY = H - padBottom;
+
+        // Horizontal grid lines & right-axis labels
+        const gridSteps = isChartExpanded ? 6 : 4;
+        ctx.font = '500 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i <= gridSteps; i++) {
+          const frac = i / gridSteps;
+          const y = padTop + frac * priceHeight;
+          const val = maxP - frac * (maxP - minP);
+
+          ctx.strokeStyle = '#F1F5F9';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padLeft, y);
+          ctx.lineTo(W - padRight, y);
+          ctx.stroke();
+
+          ctx.fillStyle = '#94A3B8';
+          ctx.fillText(fmtNum(val), W - padRight + 8, y);
+        }
+
+        // Volume separator line
+        ctx.strokeStyle = '#F1F5F9';
+        ctx.beginPath();
+        ctx.moveTo(padLeft, padTop + priceHeight + 5);
+        ctx.lineTo(W - padRight, padTop + priceHeight + 5);
+        ctx.stroke();
+
+        // IPO Launch Baseline dashed reference line
+        if (company.ipoPrice >= minP && company.ipoPrice <= maxP) {
+          const ipoY = priceToY(company.ipoPrice);
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(padLeft, ipoY);
+          ctx.lineTo(W - padRight, ipoY);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = '#F8FAFC';
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.lineWidth = 1;
+          const labelTxt = `IPO ${fmtNum(company.ipoPrice)}`;
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          const tw = ctx.measureText(labelTxt).width + 10;
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(padLeft + 4, ipoY - 9, tw, 18, 4);
+          } else {
+            ctx.rect(padLeft + 4, ipoY - 9, tw, 18);
+          }
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#475569';
+          ctx.fillText(labelTxt, padLeft + 9, ipoY);
+        }
+
+        // Red & Green Candlesticks + Volume Bars
+        const n = displayedCandles.length;
+        const stepX = plotW / Math.max(n, 1);
+        const candleW = Math.max(3, Math.min(24, stepX * 0.68));
+
+        displayedCandles.forEach((c, idx) => {
+          const cx = padLeft + idx * stepX + stepX / 2;
+          const isUp = c.c >= c.o;
+          const color = isUp ? '#00C805' : '#FF3B30';
+          const volColor = isUp ? 'rgba(0, 200, 5, 0.18)' : 'rgba(255, 59, 48, 0.18)';
+
+          // Volume bar
+          const vh = Math.max(2, (c.v / maxVol) * volHeight);
+          ctx.fillStyle = idx === chartHoverIndex ? (isUp ? 'rgba(0,200,5,0.42)' : 'rgba(255,59,48,0.42)') : volColor;
+          ctx.fillRect(cx - candleW / 2, volBaseY - vh, candleW, vh);
+
+          // Wick
+          const yHigh = priceToY(c.h);
+          const yLow = priceToY(c.l);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = Math.max(1.2, Math.min(2, candleW * 0.16));
+          ctx.beginPath();
+          ctx.moveTo(cx, yHigh);
+          ctx.lineTo(cx, yLow);
+          ctx.stroke();
+
+          // Candle body
+          const yOpen = priceToY(c.o);
+          const yClose = priceToY(c.c);
+          const bodyTop = Math.min(yOpen, yClose);
+          const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+          ctx.fillStyle = color;
+          ctx.fillRect(cx - candleW / 2, bodyTop, candleW, bodyH);
+        });
+
+        // Bottom Time Labels
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '500 10px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const labelCount = Math.min(isChartExpanded ? 8 : 5, n);
+        for (let i = 0; i < labelCount; i++) {
+          const idx = Math.floor((i * (n - 1)) / Math.max(1, labelCount - 1));
+          const cx = padLeft + idx * stepX + stepX / 2;
+          ctx.fillText(formatCandleTime(displayedCandles[idx].t, state.ui.timeframe), cx, H - padBottom + 7);
+        }
+
+        // Current Live Price Pill on Right Axis
+        const latest = displayedCandles[n - 1];
+        const latestY = priceToY(latest.c);
+        const latestUp = latest.c >= company.ipoPrice;
+        ctx.fillStyle = latestUp ? '#00C805' : '#FF3B30';
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(W - padRight + 3, latestY - 10, padRight - 6, 20, 4);
+        } else {
+          ctx.rect(W - padRight + 3, latestY - 10, padRight - 6, 20);
+        }
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(fmtNum(latest.c), W - padRight + 8, latestY);
+
+        // Hover Crosshair
+        const activeCandle = chartHoverIndex >= 0 && chartHoverIndex < n ? displayedCandles[chartHoverIndex] : latest;
+        if (chartHoverIndex >= 0 && chartHoverIndex < n) {
+          const hx = padLeft + chartHoverIndex * stepX + stepX / 2;
+          const hy = priceToY(activeCandle.c);
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = '#94A3B8';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(hx, padTop);
+          ctx.lineTo(hx, volBaseY);
+          ctx.moveTo(padLeft, hy);
+          ctx.lineTo(W - padRight, hy);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Top OHLC Readout
+        document.getElementById('ohlcO').textContent = fmtNum(activeCandle.o);
+        document.getElementById('ohlcH').textContent = fmtNum(activeCandle.h);
+        document.getElementById('ohlcL').textContent = fmtNum(activeCandle.l);
+        document.getElementById('ohlcC').textContent = fmtNum(activeCandle.c);
+        document.getElementById('ohlcV').textContent = activeCandle.v;
+
+        if (isChartExpanded) {
+          syncExpandedHeader();
+        }
+      }
+
+      function handleChartPointer(clientX) {
+        if (!displayedCandles.length) return;
+        const rect = chartContainer.getBoundingClientRect();
+        const padLeft = 14;
+        const plotW = Math.max(40, rect.width - padLeft - lastAxisRightWidth);
+        const x = clientX - rect.left - padLeft;
+        if (x < 0 || x > plotW) {
+          chartHoverIndex = -1;
+          chartTooltip.classList.add('hidden');
+          renderCandlestickChart();
+          return;
+        }
+        const idx = Math.min(displayedCandles.length - 1, Math.max(0, Math.floor((x / plotW) * displayedCandles.length)));
+        chartHoverIndex = idx;
+        const c = displayedCandles[idx];
+
+        document.getElementById('ttTime').textContent = formatCandleTime(c.t, state.ui.timeframe);
+        document.getElementById('ttO').textContent = fmtCoins(c.o);
+        document.getElementById('ttH').textContent = fmtCoins(c.h);
+        document.getElementById('ttL').textContent = fmtCoins(c.l);
+        document.getElementById('ttC').textContent = fmtCoins(c.c);
+        document.getElementById('ttV').textContent = c.v;
+        chartTooltip.classList.remove('hidden');
+        renderCandlestickChart();
+      }
+
+      chartContainer.addEventListener('mousemove', e => handleChartPointer(e.clientX));
+      chartContainer.addEventListener('mouseleave', () => {
+        chartHoverIndex = -1;
+        chartTooltip.classList.add('hidden');
+        renderCandlestickChart();
+      });
+      chartContainer.addEventListener('touchstart', e => {
+        if (e.touches[0]) handleChartPointer(e.touches[0].clientX);
+      }, { passive: true });
+      chartContainer.addEventListener('touchmove', e => {
+        if (e.touches[0]) handleChartPointer(e.touches[0].clientX);
+      }, { passive: true });
+      chartContainer.addEventListener('touchend', () => {
+        chartHoverIndex = -1;
+        chartTooltip.classList.add('hidden');
+        renderCandlestickChart();
+      });
+
+      /* -------------------------------------------------------
+         6. TRADING ORDER EXECUTION
+      -------------------------------------------------------- */
+      async function executeOrder() {
+        const company = getActiveCompany();
+        if (!company || !state.user) return;
+
+        const rawQty = Math.floor(Number(document.getElementById('orderSharesInput').value));
+        const qty = Math.min(1000000, rawQty);
+        const errEl = document.getElementById('orderErrorMsg');
+        errEl.classList.add('hidden');
+
+        if (!qty || qty <= 0) {
+          errEl.textContent = 'Enter at least 1 whole share.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (rawQty > 1000000) {
+          document.getElementById('orderSharesInput').value = '1000000';
+        }
+
+        if (apiOnline) {
+          try {
+            const res = await apiRequest('/api/trades', {
+              method: 'POST',
+              body: JSON.stringify({ companyId: company.id, side: state.ui.orderSide, shares: qty })
+            });
+            applyServerPayload(res);
+            renderAll();
+            showToast(
+              `${state.ui.orderSide === 'buy' ? 'Bought' : 'Sold'} ${fmtSharesCount(qty)} ${company.ticker} for ${fmtCoins(res.total)}`,
+              state.ui.orderSide === 'buy' ? 'success' : 'info'
+            );
+          } catch (err) {
+            errEl.textContent = err.message;
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+
+        const total = +(qty * company.currentPrice).toFixed(2);
+        const pos = state.portfolio[company.id] || { shares: 0, avgCost: 0 };
+
+        if (state.ui.orderSide === 'buy') {
+          if (total > state.user.coins + 0.0001) {
+            errEl.textContent = `Insufficient Morse coins. You need ${fmtCoins(total)}.`;
+            errEl.classList.remove('hidden');
+            return;
+          }
+          state.user.coins = +(state.user.coins - total).toFixed(2);
+          const newShares = pos.shares + qty;
+          const newAvg = +(((pos.shares * pos.avgCost) + total) / newShares).toFixed(2);
+          state.portfolio[company.id] = { shares: newShares, avgCost: newAvg };
+
+          // Real buy pressure creates an upward green candle move
+          const impact = Math.min(0.055, 0.004 + qty * 0.0012);
+          applyPriceTick(company, impact, qty * 4);
+          showToast(`Bought ${fmtSharesCount(qty)} ${company.ticker} for ${fmtCoins(total)}`, 'success');
+        } else {
+          if (qty > pos.shares) {
+            errEl.textContent = `You only hold ${fmtSharesCount(pos.shares)} share${pos.shares === 1 ? '' : 's'} of ${company.ticker}.`;
+            errEl.classList.remove('hidden');
+            return;
+          }
+          state.user.coins = +(state.user.coins + total).toFixed(2);
+          pos.shares -= qty;
+          if (pos.shares <= 0) {
+            delete state.portfolio[company.id];
+          } else {
+            state.portfolio[company.id] = pos;
+          }
+
+          // Real sell pressure creates a downward red candle move
+          const impact = -Math.min(0.055, 0.004 + qty * 0.0012);
+          applyPriceTick(company, impact, qty * 4);
+          showToast(`Sold ${fmtSharesCount(qty)} ${company.ticker} for ${fmtCoins(total)}`, 'info');
+        }
+
+        saveState();
+        renderAll();
+      }
+
+      /* -------------------------------------------------------
+         7. UI RENDERERS
+      -------------------------------------------------------- */
+      function renderHeaderAndSummary() {
+        const u = state.user;
+        document.getElementById('gradBanner').classList.toggle('hidden', !(u && u.accountType === 'graduated' && !(account && account.cardPayments)));
+        document.getElementById('walletBtn').title = u && u.accountType === 'graduated'
+          ? 'Graduated Investor balance (card payments coming soon)'
+          : 'Morse Coin Wallet (shared with Morse Chess & ComboCraft)';
+        if (u) {
+          document.getElementById('headerBalance').textContent = fmtCoins(u.coins);
+          document.getElementById('headerUsername').textContent = u.name;
+          document.getElementById('headerAvatar').textContent = (u.name[0] || 'T').toUpperCase();
+        } else {
+          document.getElementById('headerBalance').textContent = '◈ 0.00';
+          document.getElementById('headerUsername').textContent = 'Guest';
+          document.getElementById('headerAvatar').textContent = '?';
+        }
+
+        let holdingsValue = 0;
+        let holdingsCost = 0;
+        let posCount = 0;
+
+        Object.keys(state.portfolio).forEach(cid => {
+          const pos = state.portfolio[cid];
+          const comp = state.companies.find(c => c.id === cid);
+          if (pos && pos.shares > 0 && comp) {
+            posCount++;
+            holdingsValue += pos.shares * comp.currentPrice;
+            holdingsCost += pos.shares * pos.avgCost;
+          }
+        });
+
+        const totalEquity = (u ? u.coins : 0) + holdingsValue;
+        const pnlPct = holdingsCost > 0 ? ((holdingsValue - holdingsCost) / holdingsCost) * 100 : 0;
+
+        document.getElementById('summaryEquity').textContent = fmtCoins(totalEquity);
+        const pnlEl = document.getElementById('summaryPnl');
+        pnlEl.textContent = `${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%`;
+        pnlEl.className = `font-mono text-xs font-semibold px-1.5 py-0.5 rounded tabular-nums ${
+          pnlPct >= 0 ? 'bg-emerald-50 text-[#00A804]' : 'bg-rose-50 text-[#FF3B30]'
+        }`;
+        document.getElementById('summaryListingsCount').textContent = `${state.companies.length} Companies`;
+        document.getElementById('summaryPositionsCount').textContent = `${posCount} Holding${posCount === 1 ? '' : 's'}`;
+      }
+
+      function renderDirectory() {
+        const listEl = document.getElementById('companyDirectoryList');
+        const q = state.ui.search.trim().toLowerCase();
+
+        const filtered = state.companies.filter(c => {
+          if (q && !(c.displayName.toLowerCase().includes(q) || c.ticker.toLowerCase().includes(q) || c.officialName.toLowerCase().includes(q))) {
+            return false;
+          }
+          if (state.ui.dirFilter === 'owned') {
+            return !!(state.portfolio[c.id] && state.portfolio[c.id].shares > 0);
+          }
+          if (state.ui.dirFilter === 'founded') {
+            return state.user && c.founderHandle === state.user.handle;
+          }
+          return true;
+        });
+
+        document.getElementById('directoryCountBadge').textContent = `${filtered.length} live`;
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No companies match this filter yet.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(c => {
+          const isSelected = c.id === state.ui.activeCompanyId;
+          const diff = c.currentPrice - c.ipoPrice;
+          const pct = c.ipoPrice > 0 ? (diff / c.ipoPrice) * 100 : 0;
+          const isUp = diff >= 0;
+          const ownedShares = state.portfolio[c.id]?.shares || 0;
+
+          return `
+            <button type="button" data-select-company="${escapeHtml(c.id)}"
+              class="w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition-colors ${
+                isSelected ? 'bg-slate-50 border-l-[3px] border-l-slate-900' : 'hover:bg-slate-50/70 border-l-[3px] border-l-transparent'
+              }">
+              <div class="flex items-center gap-3 min-w-0">
+                <img src="${escapeHtml(c.logo)}" alt="${escapeHtml(c.displayName)}"
+                  class="w-9 h-9 rounded-full object-cover border border-slate-200 bg-white shrink-0" />
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(c.displayName)}</div>
+                  <div class="flex items-center gap-1.5 mt-0.5">
+                    <span class="font-mono text-[10px] font-bold text-slate-500">${escapeHtml(c.ticker)}</span>
+                    ${ownedShares > 0 ? `<span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-emerald-50 text-[#00A804]">${fmtSharesCount(ownedShares)} sh</span>` : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-mono text-sm font-bold text-slate-900 tabular-nums">${fmtCoins(c.currentPrice)}</div>
+                <div class="font-mono text-[11px] font-bold tabular-nums ${isUp ? 'text-[#00B805]' : 'text-[#FF3B30]'}">
+                  ${isUp ? '+' : ''}${pct.toFixed(2)}%
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderCompanyHeader() {
+        const c = getActiveCompany();
+        if (!c) return;
+        const diff = c.currentPrice - c.ipoPrice;
+        const pct = c.ipoPrice > 0 ? (diff / c.ipoPrice) * 100 : 0;
+        const isUp = diff >= 0;
+
+        document.getElementById('activeCompanyLogo').src = c.logo;
+        document.getElementById('activeCompanyName').textContent = c.displayName;
+        document.getElementById('activeCompanyTicker').textContent = c.ticker;
+        document.getElementById('activeCompanyStatus').textContent = c.status || 'LIVE';
+        document.getElementById('activeCompanyOfficial').textContent = c.officialName;
+
+        const urlEl = document.getElementById('activeCompanyUrl');
+        urlEl.href = safeUrl(c.homeUrl);
+        urlEl.textContent = (c.homeUrl || '').replace(/^https?:\/\//i, '');
+
+        document.getElementById('activeCompanyPrice').textContent = fmtCoins(c.currentPrice);
+        const chgEl = document.getElementById('activeCompanyChange');
+        chgEl.textContent = `${isUp ? '+' : ''}${fmtNum(diff)} (${isUp ? '+' : ''}${pct.toFixed(2)}%)`;
+        chgEl.className = `font-mono text-xs sm:text-sm font-bold px-2 py-0.5 rounded tabular-nums ${
+          isUp ? 'bg-emerald-50 text-[#00B805]' : 'bg-rose-50 text-[#FF3B30]'
+        }`;
+        document.getElementById('activeCompanyIpoBadge').textContent = `IPO ${fmtCoins(c.ipoPrice)}`;
+        document.getElementById('tradeTabTips').textContent = c.tips;
+
+        document.getElementById('meetingsCountBadge').textContent = (c.meetings || []).length;
+        document.getElementById('votesCountBadge').textContent = (c.proposals || []).length;
+      }
+
+      function renderOrderTicket() {
+        const c = getActiveCompany();
+        if (!c || !state.user) return;
+
+        const pos = state.portfolio[c.id] || { shares: 0, avgCost: 0 };
+        const inputEl = document.getElementById('orderSharesInput');
+        let qty = Math.max(0, Math.floor(Number(inputEl.value) || 0));
+        if (qty > 1000000) {
+          qty = 1000000;
+          inputEl.value = '1000000';
+        }
+        const isBuy = state.ui.orderSide === 'buy';
+        let total = qty * c.currentPrice;
+        if (apiOnline && qty > 0) {
+          const impact = Math.min(0.055, 0.004 + qty * 0.0012);
+          const fill = Math.max(0.25, +(c.currentPrice * (isBuy ? 1 + impact : 1 - impact)).toFixed(2));
+          total = isBuy ? Math.ceil(+(qty * fill).toFixed(2)) : Math.floor(+(qty * fill).toFixed(2));
+        }
+
+        const buyTab = document.getElementById('orderBuyTab');
+        const sellTab = document.getElementById('orderSellTab');
+        const execBtn = document.getElementById('executeOrderBtn');
+
+        if (isBuy) {
+          buyTab.className = 'py-2 rounded-lg text-sm font-bold bg-[#00C805] text-white transition-all';
+          sellTab.className = 'py-2 rounded-lg text-sm font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all';
+          execBtn.className = 'w-full py-2.5 px-3 rounded-lg font-bold text-sm text-white bg-[#00C805] hover:bg-[#00B004] active:scale-[0.99] transition-all truncate';
+          execBtn.textContent = `Buy ${fmtSharesCount(qty)} ${c.ticker} Share${qty === 1 ? '' : 's'}`;
+          document.getElementById('ticketTotalLabel').textContent = 'Estimated Cost';
+        } else {
+          sellTab.className = 'py-2 rounded-lg text-sm font-bold bg-[#FF3B30] text-white transition-all';
+          buyTab.className = 'py-2 rounded-lg text-sm font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all';
+          execBtn.className = 'w-full py-2.5 px-3 rounded-lg font-bold text-sm text-white bg-[#FF3B30] hover:bg-[#E03127] active:scale-[0.99] transition-all truncate';
+          execBtn.textContent = `Sell ${fmtSharesCount(qty)} ${c.ticker} Share${qty === 1 ? '' : 's'}`;
+          document.getElementById('ticketTotalLabel').textContent = 'Estimated Payout';
+        }
+
+        document.getElementById('orderOwnedHint').textContent = `Owned: ${fmtSharesCount(pos.shares)}`;
+        document.getElementById('ticketPrice').textContent = fmtCoins(c.currentPrice);
+        document.getElementById('ticketBalance').textContent = fmtCoins(state.user.coins);
+        document.getElementById('ticketTotal').textContent = fmtCoins(total);
+
+        document.getElementById('stakeShares').textContent = fmtSharesCount(pos.shares);
+        document.getElementById('stakeVotingPower').textContent = `${fmtSharesCount(pos.shares)} Votes`;
+        const pnlEl = document.getElementById('stakePnl');
+        if (pos.shares > 0) {
+          const pnl = (c.currentPrice - pos.avgCost) * pos.shares;
+          pnlEl.textContent = `${fmtCoins(pos.avgCost)} (${pnl >= 0 ? '+' : ''}${fmtNum(pnl)})`;
+          pnlEl.title = pnlEl.textContent;
+          pnlEl.className = `font-mono font-bold mt-0.5 tabular-nums truncate ${pnl >= 0 ? 'text-[#00B805]' : 'text-[#FF3B30]'}`;
+        } else {
+          pnlEl.textContent = '—';
+          pnlEl.title = '';
+          pnlEl.className = 'font-mono font-bold text-slate-400 mt-0.5';
+        }
+      }
+
+      function renderCompanyPageTab() {
+        const c = getActiveCompany();
+        if (!c) return;
+
+        document.getElementById('companyPageTips').textContent = c.tips;
+        const homeLink = document.getElementById('companyPageHomeUrl');
+        homeLink.href = safeUrl(c.homeUrl);
+        homeLink.textContent = (c.homeUrl || '').replace(/^https?:\/\//i, '');
+        document.getElementById('companyPageFounder').textContent = `${c.founderName} (${c.founderHandle})`;
+        document.getElementById('companyPageIpoPrice').textContent = fmtCoins(c.ipoPrice);
+
+        const isFounder = state.user && c.founderHandle === state.user.handle;
+        document.getElementById('founderBadgePill').classList.toggle('hidden', !isFounder);
+
+        const summaryBox = document.getElementById('ipoLaunchSummaryBox');
+        if (c.ipoRecord) {
+          summaryBox.classList.remove('hidden');
+          document.getElementById('ipoRecordSummaryText').textContent =
+            `Opened at ${fmtCoins(c.ipoRecord.officialPrice)} • ${fmtCoins(c.ipoRecord.totalPool)} pot won by ${c.ipoRecord.winnerName}`;
+        } else {
+          summaryBox.classList.add('hidden');
+        }
+
+        const meetingsEl = document.getElementById('meetingsList');
+        const meetings = c.meetings || [];
+        if (meetings.length === 0) {
+          meetingsEl.innerHTML = `
+            <div class="bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center space-y-1.5">
+              <div class="text-sm font-bold text-slate-700">No company meetings hosted yet</div>
+              <p class="text-xs text-slate-400">The founder can verify their security code and host a live update or roadmap session anytime.</p>
+            </div>`;
+          return;
+        }
+
+        meetingsEl.innerHTML = meetings.map(m => `
+          <article class="bg-white border border-slate-200 rounded-xl p-5 shadow-card space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-900 text-white">${escapeHtml(m.tag)}</span>
+                <span class="text-xs text-slate-400">${escapeHtml(m.date)} • Hosted by <strong class="text-slate-700">${escapeHtml(m.author)}</strong></span>
+              </div>
+            </div>
+            <h4 class="text-base font-extrabold text-slate-900">${escapeHtml(m.title)}</h4>
+            <p class="text-sm text-slate-600 leading-relaxed">${escapeHtml(m.body)}</p>
+
+            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+              ${(m.replies || []).map(r => `
+                <div class="flex items-start gap-2.5 text-xs bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
+                  <div class="font-bold text-slate-800 shrink-0">${escapeHtml(r.author)}</div>
+                  ${r.shares > 0 ? `<span class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-emerald-50 text-[#00A804] shrink-0">${fmtSharesCount(r.shares)} sh</span>` : ''}
+                  <p class="text-slate-600">${escapeHtml(r.text)}</p>
+                </div>
+              `).join('')}
+              <form class="meeting-reply-form flex gap-2 pt-1" data-meeting-id="${escapeHtml(m.id)}">
+                <input type="text" required maxlength="180" placeholder="Add a shareholder comment or question..."
+                  class="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-slate-400" />
+                <button type="submit" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Post</button>
+              </form>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      function renderVotesTab() {
+        const c = getActiveCompany();
+        if (!c) return;
+        const myShares = state.portfolio[c.id]?.shares || 0;
+
+        document.getElementById('govCompanyTicker').textContent = c.ticker;
+        document.getElementById('govVotingShares').textContent = `${fmtSharesCount(myShares)} share${myShares === 1 ? '' : 's'}`;
+
+        const listEl = document.getElementById('proposalsList');
+        const props = c.proposals || [];
+        if (props.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center space-y-1.5">
+              <div class="text-sm font-bold text-slate-700">No open shareholder votes</div>
+              <p class="text-xs text-slate-400">Founders can launch share-weighted company votes using their company security code.</p>
+            </div>`;
+          return;
+        }
+
+        listEl.innerHTML = props.map(p => {
+          const totalVotes = p.options.reduce((sum, o) => sum + o.votes, 0);
+          const hasVoted = p.userVotedIdx !== null && p.userVotedIdx !== undefined;
+
+          return `
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-card space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-50 text-[#00A804] border border-emerald-200">Active Proposal</span>
+                  <h4 class="text-base font-extrabold text-slate-900 mt-2">${escapeHtml(p.title)}</h4>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-1">${escapeHtml(p.desc)}</p>
+                </div>
+                <span class="font-mono text-xs font-bold text-slate-400 shrink-0">${fmtSharesCount(totalVotes)} votes</span>
+              </div>
+
+              <div class="space-y-2.5">
+                ${p.options.map((opt, idx) => {
+                  const pct = totalVotes > 0 ? Math.round((opt.votes / totalVotes) * 100) : 0;
+                  const picked = p.userVotedIdx === idx;
+                  return `
+                    <button type="button" data-proposal-id="${escapeHtml(p.id)}" data-option-idx="${idx}"
+                      class="cast-vote-btn w-full text-left p-3 rounded-lg border transition-all relative overflow-hidden ${
+                        picked ? 'border-slate-900 bg-slate-50' : 'border-slate-200 hover:border-slate-400 bg-white'
+                      }">
+                      <div class="absolute inset-y-0 left-0 ${picked ? 'bg-emerald-100/70' : 'bg-slate-100/70'} transition-all" style="width:${pct}%"></div>
+                      <div class="relative flex items-center justify-between gap-2 text-xs sm:text-sm">
+                        <span class="font-bold text-slate-900 flex items-center gap-1.5">
+                          ${escapeHtml(opt.label)}
+                          ${picked ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-white">Your Vote</span>' : ''}
+                        </span>
+                        <span class="font-mono font-bold text-slate-700 tabular-nums">${pct}% (${fmtSharesCount(opt.votes)})</span>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              ${!hasVoted && myShares === 0 ? `
+                <div class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+                  <span>Own at least 1 share of <strong>${escapeHtml(c.ticker)}</strong> to cast a weighted vote.</span>
+                  <button type="button" class="go-trade-btn font-bold underline shrink-0">Buy Shares</button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderWorkspaceTabs() {
+        const activeTab = state.ui.workspaceTab;
+        if (activeTab !== 'trade' && isChartExpanded) {
+          setChartExpanded(false);
+        }
+        document.getElementById('tabPanelTrade').classList.toggle('hidden', activeTab !== 'trade');
+        document.getElementById('tabPanelCompany').classList.toggle('hidden', activeTab !== 'company');
+        document.getElementById('tabPanelVotes').classList.toggle('hidden', activeTab !== 'votes');
+
+        document.querySelectorAll('.workspace-tab-btn').forEach(btn => {
+          const isActive = btn.dataset.workspaceTab === activeTab;
+          btn.className = isActive
+            ? 'workspace-tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white transition-all whitespace-nowrap flex items-center gap-1.5'
+            : 'workspace-tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap flex items-center gap-1.5';
+        });
+
+        if (activeTab === 'trade') {
+          requestAnimationFrame(() => renderCandlestickChart());
+        } else if (activeTab === 'company') {
+          renderCompanyPageTab();
+        } else if (activeTab === 'votes') {
+          renderVotesTab();
+        }
+      }
+
+      function renderAll() {
+        renderHeaderAndSummary();
+        renderDirectory();
+        renderCompanyHeader();
+        renderOrderTicket();
+        renderWorkspaceTabs();
+      }
+
+      /* -------------------------------------------------------
+         8. 4-STEP "CREATE COMPANY" WIZARD + CIRCULAR CROPPER
+            + SEALED IPO POOL (UNDERCOVER 3x RULE BEHIND SCENES)
+      -------------------------------------------------------- */
+      const wiz = {
+        step: 1,
+        rawLogoSrc: PRESET_LOGOS[0].url,
+        croppedLogoUrl: PRESET_LOGOS[0].url,
+        officialName: '',
+        ticker: '',
+        securityCode: '',
+        displayName: '',
+        homeUrl: '',
+        tips: '',
+        userInitialVote: 25,
+        rivals: [],
+        cropImg: null,
+        cropZoom: 1,
+        cropX: 0,
+        cropY: 0,
+        dragging: false,
+        dragStartX: 0,
+        dragStartY: 0
+      };
+
+      const cropCanvas = document.getElementById('cropCanvas');
+      const cropStage = document.getElementById('cropStage');
+
+      function initPresetLogoButtons() {
+        const grid = document.getElementById('presetLogoGrid');
+        grid.innerHTML = PRESET_LOGOS.map((item, idx) => `
+          <button type="button" data-preset-idx="${idx}" title="${escapeHtml(item.name)}"
+            class="preset-logo-btn w-9 h-9 rounded-lg overflow-hidden border-2 transition-all ${idx === 0 ? 'border-slate-900 scale-105' : 'border-slate-200 hover:border-slate-400'}">
+            <img src="${item.url}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover" />
+          </button>
+        `).join('');
+
+        grid.querySelectorAll('.preset-logo-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.presetIdx);
+            setWizardLogoSource(PRESET_LOGOS[idx].url);
+            grid.querySelectorAll('.preset-logo-btn').forEach((b, i) => {
+              b.className = `preset-logo-btn w-9 h-9 rounded-lg overflow-hidden border-2 transition-all ${i === idx ? 'border-slate-900 scale-105' : 'border-slate-200 hover:border-slate-400'}`;
+            });
+          });
+        });
+      }
+
+      function setWizardLogoSource(src) {
+        wiz.rawLogoSrc = src;
+        document.getElementById('wizStep1LogoPreview').src = src;
+        const img = new Image();
+        img.onload = () => {
+          wiz.cropImg = img;
+          wiz.cropZoom = 1;
+          wiz.cropX = 0;
+          wiz.cropY = 0;
+          document.getElementById('cropZoomSlider').value = '1';
+          document.getElementById('cropZoomLabel').textContent = '1.00x';
+          drawCropCanvas();
+        };
+        img.src = src;
+      }
+
+      function drawCropCanvas() {
+        const ctx = cropCanvas.getContext('2d');
+        const S = cropCanvas.width;
+        ctx.clearRect(0, 0, S, S);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, S, S);
+
+        if (wiz.cropImg) {
+          const iw = wiz.cropImg.naturalWidth || S;
+          const ih = wiz.cropImg.naturalHeight || S;
+          const baseScale = Math.max(S / iw, S / ih);
+          const drawW = iw * baseScale * wiz.cropZoom;
+          const drawH = ih * baseScale * wiz.cropZoom;
+          const dx = (S - drawW) / 2 + wiz.cropX;
+          const dy = (S - drawH) / 2 + wiz.cropY;
+          ctx.drawImage(wiz.cropImg, dx, dy, drawW, drawH);
+        }
+
+        // Export crisp circular avatar data URL
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = 160;
+        exportCanvas.height = 160;
+        const ectx = exportCanvas.getContext('2d');
+        ectx.beginPath();
+        ectx.arc(80, 80, 80, 0, Math.PI * 2);
+        ectx.closePath();
+        ectx.clip();
+        ectx.drawImage(cropCanvas, 0, 0, 160, 160);
+        try {
+          wiz.croppedLogoUrl = exportCanvas.toDataURL('image/png');
+        } catch (err) {
+          wiz.croppedLogoUrl = wiz.rawLogoSrc;
+        }
+        document.getElementById('wizCroppedMiniPreview').src = wiz.croppedLogoUrl;
+
+        // Visual circular crop guide overlay
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+        ctx.beginPath();
+        ctx.rect(0, 0, S, S);
+        ctx.arc(S / 2, S / 2, S * 0.44, 0, Math.PI * 2, true);
+        ctx.fill('evenodd');
+
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(S / 2, S / 2, S * 0.44, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function startCropDrag(clientX, clientY) {
+        wiz.dragging = true;
+        wiz.dragStartX = clientX - wiz.cropX;
+        wiz.dragStartY = clientY - wiz.cropY;
+      }
+      function moveCropDrag(clientX, clientY) {
+        if (!wiz.dragging) return;
+        const maxShift = 80 * wiz.cropZoom;
+        wiz.cropX = Math.max(-maxShift, Math.min(maxShift, clientX - wiz.dragStartX));
+        wiz.cropY = Math.max(-maxShift, Math.min(maxShift, clientY - wiz.dragStartY));
+        drawCropCanvas();
+      }
+      function endCropDrag() {
+        wiz.dragging = false;
+      }
+
+      cropStage.addEventListener('mousedown', e => startCropDrag(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => moveCropDrag(e.clientX, e.clientY));
+      window.addEventListener('mouseup', endCropDrag);
+      cropStage.addEventListener('touchstart', e => {
+        if (e.touches[0]) startCropDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      cropStage.addEventListener('touchmove', e => {
+        if (e.touches[0]) moveCropDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      cropStage.addEventListener('touchend', endCropDrag);
+
+      document.getElementById('cropZoomSlider').addEventListener('input', e => {
+        wiz.cropZoom = Number(e.target.value);
+        document.getElementById('cropZoomLabel').textContent = `${wiz.cropZoom.toFixed(2)}x`;
+        drawCropCanvas();
+      });
+
+      document.getElementById('wizLogoUpload').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          if (ev.target && ev.target.result) {
+            setWizardLogoSource(String(ev.target.result));
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+
+      function setWizardError(msg) {
+        const el = document.getElementById('wizardError');
+        if (!msg) {
+          el.classList.add('hidden');
+          el.textContent = '';
+        } else {
+          el.textContent = msg;
+          el.classList.remove('hidden');
+        }
+      }
+
+      function generateLaunchParticipants(anchorPrice) {
+        const names = ['Maya_Q', 'KnightFork', 'BlitzWolf', 'SignalFox'];
+        return names.map(name => {
+          const initialVote = Math.max(1, +(anchorPrice * (0.76 + Math.random() * 0.48)).toFixed(2));
+          const betCoins = [5, 10, 15, 20, 25, 40][Math.floor(Math.random() * 6)];
+          const predictedPrice = Math.max(1, +(initialVote * (0.9 + Math.random() * 0.22)).toFixed(2));
+          return { name, initialVote, betCoins, predictedPrice };
+        });
+      }
+
+      function renderWizardStep() {
+        setWizardError('');
+        const panels = [
+          'wizardStep1',
+          'wizardStep2',
+          'wizardStep3',
+          'wizardStep4',
+          'wizardStepIpoBet',
+          'wizardStepIpoResult'
+        ];
+        panels.forEach((id, i) => {
+          document.getElementById(id).classList.toggle('hidden', wiz.step !== i + 1);
+        });
+
+        const pill = document.getElementById('wizardStepPill');
+        const bar = document.getElementById('wizardProgressBar');
+        const backBtn = document.getElementById('wizBackBtn');
+        const nextBtn = document.getElementById('wizNextBtn');
+
+        if (wiz.step <= 4) {
+          pill.textContent = `Step ${wiz.step} of 4`;
+          bar.style.width = `${(wiz.step / 4) * 100}%`;
+          backBtn.classList.toggle('invisible', wiz.step === 1);
+          nextBtn.textContent = wiz.step === 4 ? 'Confirm & Open IPO Pool' : 'Continue';
+        } else if (wiz.step === 5) {
+          pill.textContent = 'IPO Prediction Pool';
+          bar.style.width = '100%';
+          backBtn.classList.remove('invisible');
+          backBtn.textContent = 'Back';
+          nextBtn.textContent = 'Place Bet & Launch IPO';
+        } else {
+          pill.textContent = 'Listed on Market';
+          bar.style.width = '100%';
+          backBtn.classList.add('invisible');
+          nextBtn.textContent = 'Go to Live Company Page';
+        }
+
+        if (wiz.step === 2) {
+          document.getElementById('wizPreviewDisplayName').textContent = document.getElementById('wizDisplayName').value || wiz.officialName || 'Your Company';
+          document.getElementById('wizPreviewTicker').textContent = wiz.ticker || 'TICKER';
+          drawCropCanvas();
+        }
+        if (wiz.step === 4 && state.user) {
+          document.getElementById('wizConfirmAvatar').textContent = (state.user.name[0] || 'A').toUpperCase();
+          document.getElementById('wizConfirmUser').textContent = `${state.user.name} (${state.user.handle})`;
+        }
+        if (wiz.step === 5 && state.user) {
+          document.getElementById('ipoWalletBal').textContent = fmtCoins(state.user.coins);
+          document.getElementById('ipoSealedParticipantsText').textContent =
+            `${wiz.rivals.length} other launch traders have locked in sealed entries (all bets hidden)`;
+        }
+      }
+
+      function openCreateWizard() {
+        if (!state.user) {
+          document.getElementById('onboardingModal').classList.remove('hidden');
+          return;
+        }
+        if (isChartExpanded) setChartExpanded(false);
+
+        wiz.step = 1;
+        wiz.officialName = '';
+        wiz.ticker = '';
+        wiz.securityCode = '';
+        wiz.displayName = '';
+        wiz.homeUrl = '';
+        wiz.tips = '';
+        wiz.userInitialVote = 25;
+        wiz.rivals = [];
+
+        document.getElementById('wizOfficialName').value = '';
+        document.getElementById('wizTicker').value = '';
+        document.getElementById('wizSecurityCode').value = '';
+        document.getElementById('wizDisplayName').value = '';
+        document.getElementById('wizHomeUrl').value = '';
+        document.getElementById('wizTips').value = '';
+        document.getElementById('wizTipsCounter').textContent = '0 / 360';
+        document.getElementById('wizRecheckCode').value = '';
+        document.getElementById('wizInitialVotePrice').value = '25';
+        document.getElementById('ipoPredictedPrice').value = '25';
+        document.getElementById('ipoBetAmount').value = '10';
+
+        setWizardLogoSource(PRESET_LOGOS[0].url);
+        renderWizardStep();
+        document.getElementById('createWizardModal').classList.remove('hidden');
+      }
+
+      function closeCreateWizard() {
+        document.getElementById('createWizardModal').classList.add('hidden');
+      }
+
+      /**
+       * Resolve IPO launch with Undercover 3x Vote Weighting (silently behind the scenes)
+       * while keeping ALL other players' bets & predictions completely hidden from view.
+       */
+      async function resolveAndLaunchIPO() {
+        const userGuess = Number(document.getElementById('ipoPredictedPrice').value);
+        const userBet = Math.floor(Number(document.getElementById('ipoBetAmount').value));
+
+        if (!userGuess || userGuess < 1 || userGuess > 100000) {
+          setWizardError('Please enter a predicted IPO price between ◈ 1 and ◈ 100,000.');
+          return;
+        }
+        if (!userBet || userBet < 5) {
+          setWizardError('Minimum IPO prediction wager is 5 Morse coins.');
+          return;
+        }
+        if (userBet > state.user.coins) {
+          setWizardError(`Not enough Morse coins. You currently have ${fmtCoins(state.user.coins)}.`);
+          return;
+        }
+
+        if (apiOnline) {
+          try {
+            const res = await apiRequest('/api/companies/ipo', {
+              method: 'POST',
+              body: JSON.stringify({
+                officialName: wiz.officialName,
+                displayName: wiz.displayName,
+                ticker: wiz.ticker,
+                securityCode: wiz.securityCode,
+                logo: wiz.croppedLogoUrl || wiz.rawLogoSrc,
+                homeUrl: wiz.homeUrl,
+                tips: wiz.tips,
+                initialVote: wiz.userInitialVote,
+                predictedPrice: userGuess,
+                betCoins: userBet
+              })
+            });
+            applyServerPayload(res);
+            state.ui.activeCompanyId = res.companyId;
+
+            const r = res.ipoResult;
+            const userDiff = Math.abs(r.yourGuess - r.officialPrice);
+            document.getElementById('ipoResCompanyTitle').textContent = `${wiz.displayName} (${wiz.ticker})`;
+            document.getElementById('ipoResFinalPrice').textContent = fmtCoins(r.officialPrice);
+
+            const winCard = document.getElementById('ipoResWinnerCard');
+            const winHead = document.getElementById('ipoResWinnerHeadline');
+            const winSub = document.getElementById('ipoResWinnerSub');
+            if (r.userWon) {
+              winCard.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 text-center space-y-1';
+              winHead.textContent = `You Won the ${fmtCoins(r.totalPool)} Prediction Pot!`;
+              winSub.textContent = `Your sealed guess (${fmtCoins(r.yourGuess)}) landed closest to ${fmtCoins(r.officialPrice)} — payout credited to your wallet.`;
+            } else {
+              winCard.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-center space-y-1';
+              winHead.textContent = `${r.winnerName} Won the ${fmtCoins(r.totalPool)} Pot`;
+              winSub.textContent = `Another participant landed closer to ${fmtCoins(r.officialPrice)}. You also received 10 founder shares!`;
+            }
+
+            document.getElementById('ipoResYourSummary').innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-500">Your Sealed Guess</span>
+                <span class="font-mono font-bold text-slate-900">${fmtCoins(r.yourGuess)} <span class="text-slate-400 font-normal">(off by ${fmtCoins(userDiff)})</span></span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-500">Your Wager</span>
+                <span class="font-mono font-bold text-slate-900">${fmtCoins(r.yourBet)}</span>
+              </div>
+              <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+                <span>Other Players' Bets</span>
+                <span class="font-semibold text-slate-600">Private &amp; Hidden (Server-Sealed)</span>
+              </div>
+            `;
+
+            wiz.step = 6;
+            renderWizardStep();
+            renderAll();
+          } catch (err) {
+            setWizardError(err.message);
+          }
+          return;
+        }
+
+        // Deduct user's wager into the prediction pool
+        state.user.coins = +(state.user.coins - userBet).toFixed(2);
+
+        const allEntries = [
+          {
+            name: state.user.name,
+            isUser: true,
+            initialVote: wiz.userInitialVote,
+            betCoins: userBet,
+            predictedPrice: userGuess
+          },
+          ...wiz.rivals.map(r => ({ ...r, isUser: false }))
+        ];
+
+        const totalPool = allEntries.reduce((s, e) => s + e.betCoins, 0);
+
+        // Undercover 3x Vote Rule (quietly applied behind the scenes):
+        // - Each participant's initial IPO vote counts as 1 standard vote.
+        // - Every 1 Morse coin wagered silently adds 3 extra votes at the bettor's predicted price.
+        let weightedPriceSum = 0;
+        let totalVoteWeight = 0;
+
+        allEntries.forEach(e => {
+          const undercoverExtraVotes = e.betCoins * 3;
+          weightedPriceSum += e.initialVote * 1;
+          totalVoteWeight += 1;
+
+          weightedPriceSum += e.predictedPrice * undercoverExtraVotes;
+          totalVoteWeight += undercoverExtraVotes;
+        });
+
+        const officialIpoPrice = Math.max(1, +(weightedPriceSum / totalVoteWeight).toFixed(2));
+
+        // Closest prediction wins the entire Morse coin pool
+        const ranked = allEntries
+          .map(e => ({ ...e, diff: Math.abs(e.predictedPrice - officialIpoPrice) }))
+          .sort((a, b) => a.diff - b.diff);
+        const winner = ranked[0];
+
+        if (winner.isUser) {
+          state.user.coins = +(state.user.coins + totalPool).toFixed(2);
+        }
+
+        const now = Date.now();
+        const newCompany = {
+          id: 'cmp_' + now,
+          officialName: wiz.officialName,
+          displayName: wiz.displayName,
+          ticker: wiz.ticker,
+          logo: wiz.croppedLogoUrl || wiz.rawLogoSrc,
+          homeUrl: wiz.homeUrl,
+          tips: wiz.tips,
+          founderName: state.user.name,
+          founderHandle: state.user.handle,
+          securityCode: wiz.securityCode,
+          status: 'NEW IPO',
+          isDemo: false,
+          ipoPrice: officialIpoPrice,
+          currentPrice: officialIpoPrice,
+          candles: [
+            {
+              t: now - 15000,
+              o: officialIpoPrice,
+              h: +(officialIpoPrice * 1.012).toFixed(2),
+              l: +(officialIpoPrice * 0.992).toFixed(2),
+              c: officialIpoPrice,
+              v: Math.floor(totalPool * 2)
+            },
+            {
+              t: now,
+              o: officialIpoPrice,
+              h: +(officialIpoPrice * 1.018).toFixed(2),
+              l: +(officialIpoPrice * 0.995).toFixed(2),
+              c: +(officialIpoPrice * 1.008).toFixed(2),
+              v: Math.floor(totalPool)
+            }
+          ],
+          ipoRecord: {
+            officialPrice: officialIpoPrice,
+            totalPool,
+            winnerName: winner.name
+          },
+          meetings: [
+            {
+              id: 'm_ipo_' + now,
+              title: `Official IPO Launch — Welcome to ${wiz.displayName}!`,
+              tag: 'Announcement',
+              date: 'Just now',
+              author: state.user.name,
+              body: `We are officially live on the Morse Exchange at an opening IPO price of ${fmtCoins(officialIpoPrice)}. ${wiz.tips}`,
+              replies: []
+            }
+          ],
+          proposals: [
+            {
+              id: 'p_ipo_' + now,
+              title: `First Post-IPO Priority for ${wiz.displayName}?`,
+              desc: 'Shareholders vote with their holdings to steer our first milestone after launch.',
+              options: [
+                { label: 'Focus on Rapid Growth', votes: 10 },
+                { label: 'Build Community Reserves', votes: 5 }
+              ],
+              userVotedIdx: null
+            }
+          ]
+        };
+
+        newCompany.currentPrice = newCompany.candles[newCompany.candles.length - 1].c;
+        state.companies.unshift(newCompany);
+        state.portfolio[newCompany.id] = { shares: 10, avgCost: officialIpoPrice };
+        state.ui.activeCompanyId = newCompany.id;
+        saveState();
+
+        // Populate Result Screen (Other players' bets remain strictly hidden)
+        document.getElementById('ipoResCompanyTitle').textContent = `${newCompany.displayName} (${newCompany.ticker})`;
+        document.getElementById('ipoResFinalPrice').textContent = fmtCoins(officialIpoPrice);
+
+        const winCard = document.getElementById('ipoResWinnerCard');
+        const winHead = document.getElementById('ipoResWinnerHeadline');
+        const winSub = document.getElementById('ipoResWinnerSub');
+        const userDiff = Math.abs(userGuess - officialIpoPrice);
+
+        if (winner.isUser) {
+          winCard.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 text-center space-y-1';
+          winHead.textContent = `You Won the ${fmtCoins(totalPool)} Prediction Pot!`;
+          winSub.textContent = `Your sealed guess (${fmtCoins(userGuess)}) landed closest to ${fmtCoins(officialIpoPrice)} — payout credited to your wallet.`;
+        } else {
+          winCard.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-center space-y-1';
+          winHead.textContent = `${winner.name} Won the ${fmtCoins(totalPool)} Pot`;
+          winSub.textContent = `Another participant landed closer to ${fmtCoins(officialIpoPrice)}. You also received 10 founder shares!`;
+        }
+
+        document.getElementById('ipoResYourSummary').innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Your Sealed Guess</span>
+            <span class="font-mono font-bold text-slate-900">${fmtCoins(userGuess)} <span class="text-slate-400 font-normal">(off by ${fmtCoins(userDiff)})</span></span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Your Wager</span>
+            <span class="font-mono font-bold text-slate-900">${fmtCoins(userBet)}</span>
+          </div>
+          <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+            <span>Other Players' Bets</span>
+            <span class="font-semibold text-slate-600">Private &amp; Hidden</span>
+          </div>
+        `;
+
+        wiz.step = 6;
+        renderWizardStep();
+        renderAll();
+      }
+
+      document.getElementById('wizNextBtn').addEventListener('click', () => {
+        setWizardError('');
+
+        if (wiz.step === 1) {
+          const official = document.getElementById('wizOfficialName').value.trim();
+          const ticker = document.getElementById('wizTicker').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const code = document.getElementById('wizSecurityCode').value.trim();
+
+          if (official.length < 2) return setWizardError('Enter an official company name (at least 2 characters).');
+          if (ticker.length < 2 || ticker.length > 5) return setWizardError('Enter a ticker symbol (2–5 letters/numbers).');
+          if (state.companies.some(c => c.ticker === ticker)) return setWizardError(`Ticker "${ticker}" is already listed on the exchange.`);
+          if (code.length < 4) return setWizardError('Company security code must be at least 4 characters.');
+
+          wiz.officialName = official;
+          wiz.ticker = ticker;
+          wiz.securityCode = code;
+          if (!document.getElementById('wizDisplayName').value.trim()) {
+            document.getElementById('wizDisplayName').value = official;
+          }
+          wiz.step = 2;
+          renderWizardStep();
+        } else if (wiz.step === 2) {
+          const display = document.getElementById('wizDisplayName').value.trim();
+          if (display.length < 2) return setWizardError('Enter a public display name for the market board.');
+          wiz.displayName = display;
+          drawCropCanvas();
+          wiz.step = 3;
+          renderWizardStep();
+        } else if (wiz.step === 3) {
+          const url = document.getElementById('wizHomeUrl').value.trim();
+          const tips = document.getElementById('wizTips').value.trim();
+          if (url.length < 4) return setWizardError('Please add your company home site URL.');
+          if (tips.length < 10) return setWizardError('Write a brief tip or overview (at least 10 characters) for traders.');
+          wiz.homeUrl = safeUrl(url);
+          wiz.tips = tips;
+          wiz.step = 4;
+          renderWizardStep();
+        } else if (wiz.step === 4) {
+          const recheck = document.getElementById('wizRecheckCode').value.trim();
+          const vote = Number(document.getElementById('wizInitialVotePrice').value);
+
+          if (recheck !== wiz.securityCode) {
+            return setWizardError('Security code does not match Step 1. Please re-enter carefully.');
+          }
+          if (!vote || vote < 1 || vote > 100000) {
+            return setWizardError('Enter an IPO price vote between ◈ 1 and ◈ 100,000.');
+          }
+
+          wiz.userInitialVote = vote;
+          wiz.rivals = generateLaunchParticipants(vote);
+          document.getElementById('ipoPredictedPrice').value = String(vote);
+          document.getElementById('ipoBetAmount').value = String(Math.min(10, Math.max(5, Math.floor(state.user.coins))));
+          wiz.step = 5;
+          renderWizardStep();
+        } else if (wiz.step === 5) {
+          resolveAndLaunchIPO();
+        } else if (wiz.step === 6) {
+          closeCreateWizard();
+          state.ui.workspaceTab = 'company';
+          renderAll();
+          showToast(`${wiz.displayName} (${wiz.ticker}) is now live!`, 'success');
+        }
+      });
+
+      document.getElementById('wizBackBtn').addEventListener('click', () => {
+        if (wiz.step > 1 && wiz.step <= 5) {
+          wiz.step--;
+          renderWizardStep();
+        }
+      });
+
+      document.getElementById('closeWizardBtn').addEventListener('click', closeCreateWizard);
+      document.getElementById('openCreateWizardBtn').addEventListener('click', openCreateWizard);
+
+      // Allow pressing Enter inside single-line wizard inputs to continue smoothly
+      document.getElementById('createWizardModal').addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+          e.preventDefault();
+          document.getElementById('wizNextBtn').click();
+        }
+      });
+
+      document.getElementById('toggleWizCodeBtn').addEventListener('click', () => {
+        const inp = document.getElementById('wizSecurityCode');
+        const btn = document.getElementById('toggleWizCodeBtn');
+        const showing = inp.type === 'text';
+        inp.type = showing ? 'password' : 'text';
+        btn.textContent = showing ? 'Show' : 'Hide';
+      });
+
+      document.getElementById('wizDisplayName').addEventListener('input', e => {
+        document.getElementById('wizPreviewDisplayName').textContent = e.target.value || wiz.officialName || 'Your Company';
+      });
+
+      document.getElementById('wizTips').addEventListener('input', e => {
+        document.getElementById('wizTipsCounter').textContent = `${e.target.value.length} / 360`;
+      });
+
+      document.getElementById('submitFounderModalBtn').addEventListener('click', async () => {
+        const c = getActiveCompany();
+        if (!c || !state.user) return;
+        const errEl = document.getElementById('founderModalError');
+        errEl.classList.add('hidden');
+
+        const enteredCode = document.getElementById('founderVerifyCodeInput').value.trim();
+
+        if (apiOnline) {
+          try {
+            if (activeFounderAction === 'meeting') {
+              const title = document.getElementById('meetingTitleInput').value.trim();
+              const tag = document.getElementById('meetingTagInput').value;
+              const body = document.getElementById('meetingBodyInput').value.trim();
+              const res = await apiRequest(`/api/companies/${encodeURIComponent(c.id)}/meetings`, {
+                method: 'POST',
+                body: JSON.stringify({ securityCode: enteredCode, title, tag, body })
+              });
+              applyServerPayload(res);
+              document.getElementById('meetingTitleInput').value = '';
+              document.getElementById('meetingBodyInput').value = '';
+              closeFounderModal();
+              renderCompanyHeader();
+              renderCompanyPageTab();
+              showToast('Company meeting published to shareholders!', 'success');
+            } else if (activeFounderAction === 'vote') {
+              const title = document.getElementById('voteTitleInput').value.trim();
+              const desc = document.getElementById('voteDescInput').value.trim();
+              const optA = document.getElementById('voteOptA').value.trim() || 'Approve';
+              const optB = document.getElementById('voteOptB').value.trim() || 'Decline';
+              const res = await apiRequest(`/api/companies/${encodeURIComponent(c.id)}/proposals`, {
+                method: 'POST',
+                body: JSON.stringify({ securityCode: enteredCode, title, desc, optA, optB })
+              });
+              applyServerPayload(res);
+              document.getElementById('voteTitleInput').value = '';
+              document.getElementById('voteDescInput').value = '';
+              closeFounderModal();
+              renderCompanyHeader();
+              renderVotesTab();
+              showToast('New shareholder vote is now open!', 'success');
+            }
+          } catch (err) {
+            errEl.textContent = err.message;
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+
+        if (enteredCode !== c.securityCode) {
+          errEl.textContent = 'Incorrect company security code. Founder verification failed.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        if (activeFounderAction === 'meeting') {
+          const title = document.getElementById('meetingTitleInput').value.trim();
+          const tag = document.getElementById('meetingTagInput').value;
+          const body = document.getElementById('meetingBodyInput').value.trim();
+          if (title.length < 3 || body.length < 6) {
+            errEl.textContent = 'Please provide a meeting title and agenda notes.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          c.meetings = c.meetings || [];
+          c.meetings.unshift({
+            id: 'm_' + Date.now(),
+            title,
+            tag,
+            date: 'Just now',
+            author: state.user.name,
+            body,
+            replies: []
+          });
+          document.getElementById('meetingTitleInput').value = '';
+          document.getElementById('meetingBodyInput').value = '';
+          saveState();
+          closeFounderModal();
+          renderCompanyHeader();
+          renderCompanyPageTab();
+          showToast('Company meeting published to shareholders!', 'success');
+        } else if (activeFounderAction === 'vote') {
+          const title = document.getElementById('voteTitleInput').value.trim();
+          const desc = document.getElementById('voteDescInput').value.trim();
+          const optA = document.getElementById('voteOptA').value.trim() || 'Approve';
+          const optB = document.getElementById('voteOptB').value.trim() || 'Decline';
+          if (title.length < 4) {
+            errEl.textContent = 'Enter a clear proposal question.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          c.proposals = c.proposals || [];
+          c.proposals.unshift({
+            id: 'p_' + Date.now(),
+            title,
+            desc: desc || 'Shareholder-weighted company decision.',
+            options: [
+              { label: optA, votes: 0 },
+              { label: optB, votes: 0 }
+            ],
+            userVotedIdx: null
+          });
+          document.getElementById('voteTitleInput').value = '';
+          document.getElementById('voteDescInput').value = '';
+          saveState();
+          closeFounderModal();
+          renderCompanyHeader();
+          renderVotesTab();
+          showToast('New shareholder vote is now open!', 'success');
+        }
+      });
+
+      /* -------------------------------------------------------
+         10. EVENT LISTENERS & INTERACTIONS
+      -------------------------------------------------------- */
+      // Auth Mode Toggle (Create Account vs Sign In)
+      function setAuthMode(mode) {
+        authMode = mode;
+        const isReg = mode === 'register';
+        // One shared Morse username (no separate display name).
+        document.getElementById('onboardNameGroup').classList.add('hidden');
+        document.getElementById('onboardName').required = false;
+        document.getElementById('onboardPassword').autocomplete = isReg ? 'new-password' : 'current-password';
+        document.getElementById('onboardWalletCallout').classList.toggle('hidden', !isReg);
+        document.getElementById('onboardSubmitBtn').textContent = isReg ? 'Create Account & Enter Market' : 'Sign In to Market';
+        document.getElementById('authTabRegister').className = isReg
+          ? 'py-1.5 rounded-md bg-white text-slate-900 shadow-xs transition-all'
+          : 'py-1.5 rounded-md text-slate-500 hover:text-slate-900 transition-all';
+        document.getElementById('authTabLogin').className = !isReg
+          ? 'py-1.5 rounded-md bg-white text-slate-900 shadow-xs transition-all'
+          : 'py-1.5 rounded-md text-slate-500 hover:text-slate-900 transition-all';
+        document.getElementById('onboardError').classList.add('hidden');
+      }
+      document.getElementById('authTabRegister').addEventListener('click', () => setAuthMode('register'));
+      document.getElementById('authTabLogin').addEventListener('click', () => setAuthMode('login'));
+
+      // Account Onboarding / Sign In
+      document.getElementById('onboardingForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const errEl = document.getElementById('onboardError');
+        errEl.classList.add('hidden');
+
+        const name = document.getElementById('onboardName').value.trim();
+        const handle = document.getElementById('onboardHandle').value.trim().replace(/^@+/, '');
+        const password = document.getElementById('onboardPassword').value;
+        if (!handle) return;
+        if (!apiOnline && window.location.protocol !== 'file:') {
+          errEl.textContent = 'Morse Exchange could not reach its server. Please reload in a moment.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        if (apiOnline) {
+          try {
+            const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+            const res = await apiRequest(endpoint, {
+              method: 'POST',
+              body: JSON.stringify({ name, handle, password })
+            });
+            applyServerPayload(res);
+            document.getElementById('onboardPassword').value = '';
+            afterSignedIn();
+            renderAll();
+            showToast(
+              authMode === 'register'
+                ? `Welcome, ${state.user.name}! Your Morse account works on Morse Chess and ComboCraft too.`
+                : `Welcome back, ${state.user.name}!`,
+              'success'
+            );
+          } catch (err) {
+            errEl.textContent = err.message;
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+
+        state.user = { name: name || handle, handle: '@' + handle, coins: 1250.00 };
+        saveState();
+        document.getElementById('onboardingModal').classList.add('hidden');
+        renderAll();
+        showToast(`Welcome, ${state.user.name}! ◈ 1,250 Morse coins loaded.`, 'success');
+      });
+
+      // Wallet & Profile Modal
+      let resetArmed = false;
+
+      function openWalletModal() {
+        if (!state.user) {
+          document.getElementById('onboardingModal').classList.remove('hidden');
+          return;
+        }
+        resetArmed = false;
+        document.getElementById('resetDemoBtn').textContent = apiOnline ? 'Sign Out' : 'Reset Market Data';
+        document.getElementById('walletModalAvatar').textContent = (state.user.name[0] || 'T').toUpperCase();
+        document.getElementById('walletModalName').textContent = state.user.name;
+        document.getElementById('walletModalHandle').textContent = state.user.handle;
+        document.getElementById('walletModalCoins').textContent = fmtCoins(state.user.coins);
+        const grad = state.user.accountType === 'graduated';
+        document.getElementById('walletModalSub').textContent = grad
+          ? 'Graduated Investor balance • Card payments coming soon'
+          : 'Junior Investor • Same Morse Coins as Morse Chess & ComboCraft';
+        document.getElementById('walletTypeBadge').textContent = grad ? 'Graduated' : 'Junior';
+        document.getElementById('walletSyncTitle').textContent = grad ? 'Card payments coming soon' : 'Shared with Morse Chess & ComboCraft';
+        document.getElementById('walletSyncText').textContent = grad
+          ? 'Card top-ups for Graduated Investors open soon. Balances bought with a card are for trading only (no cash-out).'
+          : 'Won coins in a Morse Chess match or ComboCraft? They are already in this balance. Tap to refresh it.';
+        document.getElementById('claimChessBonusBtn').classList.toggle('hidden', grad || !apiOnline);
+        document.getElementById('switchAccountTypeBtn').classList.toggle('hidden', !apiOnline);
+        document.getElementById('walletModal').classList.remove('hidden');
+      }
+
+      document.getElementById('walletBtn').addEventListener('click', openWalletModal);
+      document.getElementById('profileBtn').addEventListener('click', openWalletModal);
+      document.getElementById('closeWalletModalBtn').addEventListener('click', () => document.getElementById('walletModal').classList.add('hidden'));
+      document.getElementById('doneWalletBtn').addEventListener('click', () => document.getElementById('walletModal').classList.add('hidden'));
+
+      document.getElementById('claimChessBonusBtn').addEventListener('click', async () => {
+        if (!state.user) return;
+        if (apiOnline) {
+          try {
+            const res = await apiRequest('/api/wallet/sync', { method: 'POST' });
+            state.user.coins = res.coins;
+            document.getElementById('walletModalCoins').textContent = fmtCoins(state.user.coins);
+            renderHeaderAndSummary();
+            renderOrderTicket();
+            showToast(`Morse Coins balance: ${fmtCoins(res.coins)}`, 'success');
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+          return;
+        }
+        state.user.coins = +(state.user.coins + 250).toFixed(2);
+        saveState();
+        document.getElementById('walletModalCoins').textContent = fmtCoins(state.user.coins);
+        renderHeaderAndSummary();
+        renderOrderTicket();
+        showToast('+◈ 250 synced from Morse Chess match!', 'success');
+      });
+
+      document.getElementById('resetDemoBtn').addEventListener('click', async () => {
+        if (apiOnline) {
+          try {
+            await apiRequest('/api/auth/logout', { method: 'POST' });
+          } catch (err) {
+            // Clear token regardless
+          }
+          setAuthToken(null);
+          csrfToken = '';
+          account = null;
+          state.user = null;
+          state.portfolio = {};
+          document.getElementById('walletModal').classList.add('hidden');
+          document.getElementById('accountTypeModal').classList.add('hidden');
+          document.getElementById('onboardingModal').classList.remove('hidden');
+          renderAll();
+          showToast('Signed out of your Morse account.', 'info');
+          return;
+        }
+        if (!resetArmed) {
+          resetArmed = true;
+          document.getElementById('resetDemoBtn').textContent = 'Click again to confirm reset';
+          return;
+        }
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (err) {
+          // Ignore storage error
+        }
+        state.user = null;
+        state.portfolio = {};
+        state.companies = createSeedCompanies();
+        state.ui.activeCompanyId = state.companies[0].id;
+        state.ui.workspaceTab = 'trade';
+        document.getElementById('walletModal').classList.add('hidden');
+        document.getElementById('onboardingModal').classList.remove('hidden');
+        renderAll();
+      });
+
+      // Account type picker
+      document.getElementById('pickJuniorBtn').addEventListener('click', () => pickAccountType('junior'));
+      document.getElementById('pickGraduatedBtn').addEventListener('click', () => pickAccountType('graduated'));
+      document.getElementById('gradBannerSwitchBtn').addEventListener('click', () => pickAccountType('junior'));
+      document.getElementById('switchAccountTypeBtn').addEventListener('click', () => {
+        document.getElementById('walletModal').classList.add('hidden');
+        showAccountTypePicker();
+      });
+      document.getElementById('accountTypeSignOutBtn').addEventListener('click', () => {
+        document.getElementById('resetDemoBtn').click();
+      });
+
+      // Directory Selection, Search & Filters
+      document.getElementById('companyDirectoryList').addEventListener('click', e => {
+        const btn = e.target.closest('[data-select-company]');
+        if (!btn) return;
+        state.ui.activeCompanyId = btn.dataset.selectCompany;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('searchInput').addEventListener('input', e => {
+        state.ui.search = e.target.value;
+        renderDirectory();
+      });
+
+      document.querySelectorAll('.dir-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.ui.dirFilter = btn.dataset.dirFilter;
+          document.querySelectorAll('.dir-filter-btn').forEach(b => {
+            const active = b.dataset.dirFilter === state.ui.dirFilter;
+            b.className = active
+              ? 'dir-filter-btn py-1.5 rounded-md bg-white text-slate-900 shadow-xs transition-all'
+              : 'dir-filter-btn py-1.5 rounded-md text-slate-500 hover:text-slate-800 transition-all';
+          });
+          renderDirectory();
+        });
+      });
+
+      // Brand Home Button
+      document.getElementById('brandHomeBtn').addEventListener('click', () => {
+        state.ui.workspaceTab = 'trade';
+        renderWorkspaceTabs();
+      });
+
+      // Workspace Tabs
+      document.querySelectorAll('.workspace-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.ui.workspaceTab = btn.dataset.workspaceTab;
+          renderWorkspaceTabs();
+        });
+      });
+
+      document.getElementById('jumpToCompanyPageBtn').addEventListener('click', () => {
+        state.ui.workspaceTab = 'company';
+        renderWorkspaceTabs();
+      });
+
+      // Timeframe Tabs
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.ui.timeframe = btn.dataset.tf;
+          document.querySelectorAll('.tf-btn').forEach(b => {
+            const active = b.dataset.tf === state.ui.timeframe;
+            b.className = active
+              ? 'tf-btn px-2.5 sm:px-3 py-1 rounded-md text-xs font-bold bg-white text-slate-900 shadow-xs transition-all'
+              : 'tf-btn px-2.5 sm:px-3 py-1 rounded-md text-xs font-bold text-slate-500 hover:text-slate-900 transition-all';
+          });
+          renderCandlestickChart();
+        });
+      });
+
+      // Expand / Collapse Almost-Fullscreen Candlestick Chart
+      document.getElementById('expandChartBtn').addEventListener('click', () => {
+        setChartExpanded(!isChartExpanded);
+      });
+      document.getElementById('collapseChartBtn').addEventListener('click', () => {
+        setChartExpanded(false);
+      });
+      document.getElementById('chartExpandBackdrop').addEventListener('click', () => {
+        setChartExpanded(false);
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && isChartExpanded) {
+          setChartExpanded(false);
+        }
+      });
+
+      // Live Simulation Toggle
+      document.getElementById('toggleSimBtn').addEventListener('click', () => {
+        state.ui.liveSim = !state.ui.liveSim;
+        document.getElementById('simLabel').textContent = state.ui.liveSim ? 'Live Feed On' : 'Live Feed Paused';
+        document.getElementById('simDot').className = state.ui.liveSim
+          ? 'w-2 h-2 rounded-full bg-[#00C805] live-dot'
+          : 'w-2 h-2 rounded-full bg-slate-300';
+      });
+
+      // Order Ticket Events
+      document.getElementById('orderBuyTab').addEventListener('click', () => {
+        state.ui.orderSide = 'buy';
+        document.getElementById('orderErrorMsg').classList.add('hidden');
+        renderOrderTicket();
+      });
+
+      document.getElementById('orderSellTab').addEventListener('click', () => {
+        state.ui.orderSide = 'sell';
+        document.getElementById('orderErrorMsg').classList.add('hidden');
+        renderOrderTicket();
+      });
+
+      document.getElementById('orderSharesInput').addEventListener('input', () => {
+        document.getElementById('orderErrorMsg').classList.add('hidden');
+        renderOrderTicket();
+      });
+
+      document.querySelectorAll('.qty-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('orderSharesInput').value = btn.dataset.qty;
+          renderOrderTicket();
+        });
+      });
+
+      document.getElementById('orderMaxBtn').addEventListener('click', () => {
+        const c = getActiveCompany();
+        if (!c || !state.user) return;
+        if (state.ui.orderSide === 'buy') {
+          const maxAffordable = Math.min(1000000, Math.floor(state.user.coins / c.currentPrice));
+          document.getElementById('orderSharesInput').value = String(Math.max(1, maxAffordable));
+        } else {
+          const p = state.portfolio[c.id];
+          const owned = p ? Math.max(0, (p.shares || 0) - (p.lockedShares || 0)) : 0;
+          document.getElementById('orderSharesInput').value = String(Math.max(1, owned));
+        }
+        renderOrderTicket();
+      });
+
+      document.getElementById('executeOrderBtn').addEventListener('click', executeOrder);
+
+      // Founder Buttons on Company & Votes Tabs
+      document.getElementById('hostMeetingBtn').addEventListener('click', () => openFounderModal('meeting'));
+      document.getElementById('createProposalBtn').addEventListener('click', () => openFounderModal('vote'));
+
+      // Delegated Meeting Replies
+      document.getElementById('meetingsList').addEventListener('submit', async e => {
+        const form = e.target.closest('.meeting-reply-form');
+        if (!form || !state.user) return;
+        e.preventDefault();
+        const input = form.querySelector('input');
+        const text = input.value.trim();
+        if (!text) return;
+
+        const c = getActiveCompany();
+        if (apiOnline) {
+          try {
+            const res = await apiRequest(`/api/companies/${encodeURIComponent(c.id)}/meetings/${encodeURIComponent(form.dataset.meetingId)}/replies`, {
+              method: 'POST',
+              body: JSON.stringify({ text })
+            });
+            applyServerPayload(res);
+            renderCompanyPageTab();
+            showToast('Comment posted to company meeting', 'info');
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+          return;
+        }
+
+        const meeting = (c.meetings || []).find(m => m.id === form.dataset.meetingId);
+        if (!meeting) return;
+
+        meeting.replies.push({
+          author: state.user.name,
+          shares: state.portfolio[c.id]?.shares || 0,
+          text
+        });
+        saveState();
+        renderCompanyPageTab();
+        showToast('Comment posted to company meeting', 'info');
+      });
+
+      // Delegated Shareholder Voting
+      document.getElementById('proposalsList').addEventListener('click', async e => {
+        const goTrade = e.target.closest('.go-trade-btn');
+        if (goTrade) {
+          state.ui.workspaceTab = 'trade';
+          renderWorkspaceTabs();
+          return;
+        }
+
+        const btn = e.target.closest('.cast-vote-btn');
+        if (!btn) return;
+
+        const c = getActiveCompany();
+        const myShares = state.portfolio[c.id]?.shares || 0;
+        if (myShares <= 0) {
+          showToast(`Buy shares of ${c.ticker} first to gain voting power!`, 'error');
+          return;
+        }
+
+        const optIdx = Number(btn.dataset.optionIdx);
+        if (apiOnline) {
+          try {
+            const res = await apiRequest(`/api/proposals/${encodeURIComponent(btn.dataset.proposalId)}/vote`, {
+              method: 'POST',
+              body: JSON.stringify({ optionIdx })
+            });
+            applyServerPayload(res);
+            renderVotesTab();
+            renderHeaderAndSummary();
+            showToast(`Voted with ${fmtSharesCount(res.votedShares)} share${res.votedShares === 1 ? '' : 's'}!`, 'success');
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+          return;
+        }
+
+        const prop = (c.proposals || []).find(p => p.id === btn.dataset.proposalId);
+        if (!prop) return;
+
+        if (prop.userVotedIdx !== null && prop.userVotedIdx !== undefined) {
+          showToast('You have already cast your share-weighted vote on this proposal.', 'info');
+          return;
+        }
+
+        prop.options[optIdx].votes += myShares;
+        prop.userVotedIdx = optIdx;
+        applyPriceTick(c, 0.006, myShares * 2);
+        saveState();
+        renderVotesTab();
+        renderHeaderAndSummary();
+        showToast(`Voted with ${fmtSharesCount(myShares)} share${myShares === 1 ? '' : 's'}!`, 'success');
+      });
+
+      // Redraw responsive candlestick chart on window resize
+      window.addEventListener('resize', () => {
+        if (state.ui.workspaceTab === 'trade') {
+          renderCandlestickChart();
+        }
+      });
+
+      /* -------------------------------------------------------
+         11. BOOTSTRAP ON WINDOW LOAD
+      -------------------------------------------------------- */
+      window.onload = async function () {
+        loadState();
+        initPresetLogoButtons();
+        const connected = await probeBackendAndBootstrap();
+        if (connected) {
+          // Not signed in to a Morse account yet: Create Account / Sign In first
+          if (!state.user) {
+            setAuthToken(null);
+            setAuthMode('login');
+            document.getElementById('onboardingModal').classList.remove('hidden');
+          } else if (account && account.needsType) {
+            showAccountTypePicker();
+          }
+        } else if (window.location.protocol !== 'file:') {
+          state.user = null;
+          state.portfolio = {};
+          document.getElementById('onboardingModal').classList.remove('hidden');
+          const errEl = document.getElementById('onboardError');
+          errEl.textContent = 'Morse Exchange could not reach its server. Please reload in a moment.';
+          errEl.classList.remove('hidden');
+        } else if (!state.user) {
+          document.getElementById('onboardingModal').classList.remove('hidden');
+        }
+        renderAll();
+        startMarketLoop();
+      };
+    })();
+  </script>
+</body>
+</html>
