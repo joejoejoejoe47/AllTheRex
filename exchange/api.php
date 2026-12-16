@@ -519,7 +519,13 @@ function zxChangeCoins(PDO $pdo, array $user, int $delta, string $reason, ?strin
         $stmt = $grad
             ? $pdo->prepare('UPDATE zx_users SET grad_coins = grad_coins + ? WHERE id = ?')
             : $pdo->prepare('UPDATE profiles SET coins = coins + ? WHERE user_id = ?');
-        $stmt->execute([$delta, $grad ? $user['id'] : $user['morse_user_id']]);
+        if (!$grad) {
+            // Never push the shared INT balance past its maximum.
+            $stmt = $pdo->prepare('UPDATE profiles SET coins = coins + ? WHERE user_id = ? AND coins <= ?');
+            $stmt->execute([$delta, $user['morse_user_id'], ZX_MAX_SHARED_COINS - $delta]);
+        } else {
+            $stmt->execute([$delta, $user['id']]);
+        }
     }
     if ($stmt->rowCount() !== 1) {
         return false;
@@ -547,6 +553,53 @@ function zxAccountInfo(?array $user): array
         'csrf' => $user !== null ? zxCsrfToken() : '',
         'cardPayments' => zxCardPaymentsEnabled(),
     ];
+}
+
+const ZX_MAX_IPO_PRICE = 1000;          // highest IPO price a founder can choose
+const ZX_MAX_SHARED_COINS = 2147483647; // profiles.coins is a signed INT
+const ZX_BAND_WINDOW_MS = 600000;       // 10 minutes
+const ZX_BAND_PCT = 0.25;               // max move away from the window's starting price
+
+/**
+ * Trims a trade's signed price impact so the resulting price stays within
+ * +/- ZX_BAND_PCT of the price at the start of the rolling window. Returns the
+ * signed impact to use (same sign as $signedImpact, magnitude <= original).
+ */
+function zxLimitImpactToBand(PDO $pdo, string $companyId, float $price, float $signedImpact): float
+{
+    if ($price <= 0 || $signedImpact == 0.0) {
+        return $signedImpact;
+    }
+    $since = (int) round(microtime(true) * 1000) - ZX_BAND_WINDOW_MS;
+    // Price at the window start = close of the last candle at or before it, else the
+    // open of the first candle inside the window.
+    $st = $pdo->prepare('SELECT close_price FROM zx_candles WHERE company_id = ? AND ts_ms <= ? ORDER BY ts_ms DESC, id DESC LIMIT 1');
+    $st->execute([$companyId, $since]);
+    $ref = $st->fetchColumn();
+    if ($ref === false) {
+        $st = $pdo->prepare('SELECT open_price FROM zx_candles WHERE company_id = ? AND ts_ms > ? ORDER BY ts_ms ASC, id ASC LIMIT 1');
+        $st->execute([$companyId, $since]);
+        $ref = $st->fetchColumn();
+    }
+    $ref = $ref === false ? $price : (float) $ref;
+    if ($ref <= 0) {
+        return $signedImpact;
+    }
+    $next = $price * (1.0 + $signedImpact);
+    if ($signedImpact > 0) {
+        $cap = $ref * (1.0 + ZX_BAND_PCT);
+        if ($next > $cap) {
+            $allowed = $cap / $price - 1.0;
+            return max(0.0, min($signedImpact, $allowed));
+        }
+    } else {
+        $floor = $ref * (1.0 - ZX_BAND_PCT);
+        if ($next < $floor) {
+            $allowed = $floor / $price - 1.0;
+            return min(0.0, max($signedImpact, $allowed));
+        }
+    }
+    return $signedImpact;
 }
 
 function recordPriceTick(PDO $pdo, string $companyId, float $currentPrice, float $pctMove, ?int $extraVolume = null): float
@@ -872,8 +925,21 @@ try {
             // create coins out of nothing.
             $price = (float) $cRow['current_price'];
             $impact = min(0.055, 0.004 + $qty * 0.0012);
+            // Sanity limit: within any rolling 10-minute window a company's price can move at
+            // most 25% away from where it was at the start of that window. Orders still fill,
+            // but their price impact is trimmed (down to zero) once the band is reached, so
+            // rapid repeated orders cannot pump or crash a price without bound.
+            $impact = zxLimitImpactToBand($pdo, $companyId, $price, $side === 'buy' ? $impact : -$impact);
+            $impact = $side === 'buy' ? max(0.0, $impact) : min(0.0, $impact);
+            $impact = abs($impact);
             $fill = $side === 'buy' ? max(0.25, round($price * (1 + $impact), 2)) : max(0.25, round($price * (1 - $impact), 2));
             $total = $side === 'buy' ? (int) ceil(round($qty * $fill, 2)) : (int) floor(round($qty * $fill, 2));
+            // Junior balances live in profiles.coins (signed INT, max 2,147,483,647). Refuse
+            // orders whose coin amount could not be stored exactly instead of overflowing.
+            if ($total > ZX_MAX_SHARED_COINS && ($user['account_type'] ?? null) !== 'graduated') {
+                $pdo->rollBack();
+                jsonResponse(400, ['error' => 'This order is too large for the Morse Coins balance. Try fewer shares.']);
+            }
 
             $hStmt = $pdo->prepare('SELECT shares, locked_shares, avg_cost FROM zx_holdings WHERE user_id = ? AND company_id = ? FOR UPDATE');
             $hStmt->execute([$user['id'], $companyId]);
@@ -963,8 +1029,8 @@ try {
         if (strlen($securityCode) < 4) {
             jsonResponse(400, ['error' => 'Security code must be at least 4 characters.']);
         }
-        if (!is_finite($initialVote) || $initialVote < 1 || $initialVote > 100000) {
-            jsonResponse(400, ['error' => 'Invalid IPO price.']);
+        if (!is_finite($initialVote) || $initialVote < 1 || $initialVote > ZX_MAX_IPO_PRICE) {
+            jsonResponse(400, ['error' => 'IPO price must be between 1 and ' . number_format(ZX_MAX_IPO_PRICE) . ' Morse Coins.']);
         }
         if ($founderShares != floor($founderShares) || $founderShares < 1 || $founderShares > 1000) {
             jsonResponse(400, ['error' => 'Choose a whole number of founder shares from 1 to 1,000.']);
