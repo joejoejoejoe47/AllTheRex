@@ -10,8 +10,9 @@
  *  - Junior Investor trades spend/earn the shared Morse Coins (profiles.coins).
  *  - Graduated Investor (real money): card payments switched off until Stripe
  *    is set up (ZX_CARD_PAYMENTS, see app/settings.php). No card data is taken.
- *  - No simulated content: the only starting listing is Morse Exchange (MEX),
- *    and prices move only when real players buy or sell.
+ *  - No fake companies, fake meetings or price ticks unrelated to trades.
+ *  - 200 AI investors (traders only, app/ai.php) buy, sell, vote and bet with
+ *    their own AI-only coins; they never found or own companies.
  *  - IPO: the founder sets the IPO price and how many founder shares they get
  *    (1-1,000; votes only, cannot be sold). No prediction pot.
  * ============================================================================
@@ -40,6 +41,7 @@ register_shutdown_function(static function (): void {
 // alltherex.com deployment: same-origin only (no CORS), shared Morse sign-in and coins.
 require __DIR__ . '/app/settings.php';
 require __DIR__ . '/app/morse.php';
+require __DIR__ . '/app/ai.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
     http_response_code(204);
@@ -828,7 +830,20 @@ try {
     // GET /api/bootstrap
     if ($method === 'GET' && $segments === ['bootstrap']) {
         $user = getAuthenticatedUser($pdo);
-        jsonResponse(200, fetchFullMarketPayload($pdo, $user['id'] ?? null, $user));
+        zxAiMaybeTick($pdo);
+        jsonResponse(200, array_merge(fetchFullMarketPayload($pdo, $user['id'] ?? null, $user), zxAiPayload($pdo, $user['id'] ?? null)));
+    }
+
+    // POST /api/bets  — real player bets UP or DOWN in the company's current 10-minute Price Bets round.
+    if ($method === 'POST' && $segments === ['bets']) {
+        $user = requireTrader($pdo);
+        $body = readJsonBody();
+        [$code, $res] = zxBetPlace($pdo, $user, trim((string) ($body['companyId'] ?? '')), (string) ($body['pick'] ?? ''), (int) floor((float) ($body['stake'] ?? 0)));
+        if ($code !== 200) {
+            jsonResponse($code, $res);
+        }
+        zxAiMaybeTick($pdo);
+        jsonResponse(200, array_merge($res, fetchFullMarketPayload($pdo, $user['id'], $user), zxAiPayload($pdo, $user['id'])));
     }
 
     // POST /api/auth/register  — creates a real Morse account (same as Morse Chess / ComboCraft)
