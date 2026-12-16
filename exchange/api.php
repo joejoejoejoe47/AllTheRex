@@ -21,6 +21,19 @@ header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 header('Referrer-Policy: same-origin');
 
+ini_set('display_errors', '0');
+// A fatal error (which try/catch cannot catch) still answers with JSON and a short code (no paths or messages).
+register_shutdown_function(static function (): void {
+    $e = error_get_last();
+    if ($e !== null && in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        error_log('[Morse Exchange fatal] ' . $e['message'] . ' @ ' . $e['file'] . ':' . $e['line']);
+        if (!headers_sent()) {
+            http_response_code(500);
+        }
+        echo json_encode(['error' => 'Server error.', 'code' => 'F' . $e['type'] . '@' . basename((string) $e['file']) . ':' . $e['line']]);
+    }
+});
+
 // alltherex.com deployment: same-origin only (no CORS), shared Morse sign-in and coins.
 require __DIR__ . '/app/config.php';
 require __DIR__ . '/app/morse.php';
