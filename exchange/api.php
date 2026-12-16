@@ -10,7 +10,10 @@
  *  - Junior Investor trades spend/earn the shared Morse Coins (profiles.coins).
  *  - Graduated Investor (real money): card payments switched off until Stripe
  *    is set up (ZX_CARD_PAYMENTS, see app/settings.php). No card data is taken.
- *  - ENABLE_SIM_TICKS=false turns off the background price simulation.
+ *  - No simulated content: the only starting listing is Morse Exchange (MEX),
+ *    and prices move only when real players buy or sell.
+ *  - IPO: the founder sets the IPO price and how many founder shares they get
+ *    (1-1,000; votes only, cannot be sold). No prediction pot.
  * ============================================================================
  */
 
@@ -145,29 +148,6 @@ function getPdo(): PDO
 
     ensureSchemaAndSeed($pdo);
     return $pdo;
-}
-
-function generateInitialCandles(float $ipoPrice, int $count, float $drift, float $volScale): array
-{
-    $rows = [];
-    $nowMs = (int) round(microtime(true) * 1000);
-    $prev = $ipoPrice;
-
-    for ($i = 0; $i < $count; $i++) {
-        $t = $nowMs - ($count - 1 - $i) * 60000;
-        $o = $prev;
-        $randUnit = mt_rand() / mt_getrandmax();
-        $c = max(0.25, round($o * (1.0 + ($randUnit - 0.48 + $drift) * $volScale), 2));
-        $spreadRand = 0.4 + (mt_rand() / mt_getrandmax());
-        $spread = max(0.08, abs($c - $o) * $spreadRand);
-        $h = round(max($o, $c) + $spread * 0.6, 2);
-        $l = max(0.15, round(min($o, $c) - $spread * 0.6, 2));
-        $v = (int) floor(20 + (mt_rand() / mt_getrandmax()) * 100 + abs($c - $o) * 24);
-        $rows[] = [$t, $o, $h, $l, $c, $v];
-        $prev = $c;
-    }
-
-    return $rows;
 }
 
 function ensureSchemaAndSeed(PDO $pdo): void
@@ -319,6 +299,12 @@ function ensureSchemaAndSeed(PDO $pdo): void
           CONSTRAINT zx_fk_proposals_company FOREIGN KEY (company_id) REFERENCES zx_companies (id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
+        "CREATE TABLE IF NOT EXISTS zx_meta (
+          k VARCHAR(64) PRIMARY KEY,
+          v VARCHAR(255) NOT NULL,
+          created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
         "CREATE TABLE IF NOT EXISTS zx_proposal_votes (
           proposal_id VARCHAR(48) NOT NULL,
           user_id BIGINT UNSIGNED NOT NULL,
@@ -335,127 +321,81 @@ function ensureSchemaAndSeed(PDO $pdo): void
         $pdo->exec($sql);
     }
 
-    $count = (int) $pdo->query('SELECT COUNT(*) FROM zx_companies')->fetchColumn();
-    if ($count === 0) {
-        $seeds = [
-            [
-                'id' => 'cmp_rook',
-                'officialName' => 'Rook Signal Labs Ltd.',
-                'displayName' => 'Rook Signal',
-                'ticker' => 'ROOK',
-                'logo' => makeSvgLogo('#0F172A', '#34D399', '<path d="M36 92h48M42 92V50h36v42M38 50V32h12v8h10v-8h10v8h12v18"/>'),
-                'homeUrl' => 'https://rooksignal.morse.app',
-                'tips' => 'Builds low-latency Morse chess clocks and telemetry relays. Watch for sharp volume spikes right after tournament weekends.',
-                'founderName' => 'Elena Vance',
-                'founderHandle' => '@evance',
-                'securityCode' => 'rook123',
-                'ipoPrice' => 28.00,
-                'drift' => 0.008,
-                'vol' => 0.024,
-                'meeting' => ['m_rook_1', 'Q3 Relay Hardware Rollout & Tournament Roadmap', 'Roadmap Session', 'Our Version 4 optical Morse boards shipped to 14 chess clubs. Next month we open shareholder voting on whether to subsidize junior leagues.'],
-                'proposal' => ['p_rook_1', 'Expand Morse Chess Arena sponsorships this quarter?', 'Allocates treasury coins to prize pools to boost brand adoption and trading volume.', 'Approve Sponsorships', 165, 'Save Treasury Coins', 78],
-            ],
-            [
-                'id' => 'cmp_dash',
-                'officialName' => 'DashDot Logistics Corp.',
-                'displayName' => 'DashDot',
-                'ticker' => 'DDOT',
-                'logo' => makeSvgLogo('#ECFDF5', '#059669', '<path d="M22 66h18l10-26 14 44 12-30 8 12h14"/><circle cx="34" cy="36" r="5" fill="#059669" stroke="none"/>'),
-                'homeUrl' => 'https://dashdot.morse.app',
-                'tips' => 'Steady, defensive signal-routing utility with low drawdowns. Popular among long-term shareholders collecting governance influence.',
-                'founderName' => 'Marcus Chen',
-                'founderHandle' => '@mchen',
-                'securityCode' => 'ddot123',
-                'ipoPrice' => 16.50,
-                'drift' => 0.005,
-                'vol' => 0.018,
-                'meeting' => ['m_dash_1', 'Uptime Report: 99.98% Across All Code Nodes', 'Announcement', 'Zero packet drops during peak blitz matches. Expanding bandwidth capacity in Q4.'],
-                'proposal' => ['p_dash_1', 'Launch open API for community analytics bots?', 'Lets traders build custom Morse signal trackers on top of DashDot.', 'Open Public API', 210, 'Keep Internal Only', 64],
-            ],
-            [
-                'id' => 'cmp_kron',
-                'officialName' => 'Kronos Endgame Holdings',
-                'displayName' => 'Kronos Grid',
-                'ticker' => 'KRON',
-                'logo' => makeSvgLogo('#EFF6FF', '#2563EB', '<path d="M28 84l8-42 24 20 24-20 8 42H28z"/><circle cx="60" cy="30" r="6" fill="#2563EB" stroke="none"/>'),
-                'homeUrl' => 'https://kronosgrid.morse.app',
-                'tips' => 'High-beta AI endgame solver studio. Expect wide red and green candles around model benchmark drops.',
-                'founderName' => 'Sora Takahashi',
-                'founderHandle' => '@sora_t',
-                'securityCode' => 'kron123',
-                'ipoPrice' => 54.00,
-                'drift' => -0.004,
-                'vol' => 0.032,
-                'meeting' => ['m_kron_1', 'Neural Tablebase v2 Preview', 'Live Meeting', 'Compressed 7-piece endgame lookups by 60%. Community beta opens to all shareholders holding 5+ shares.'],
-                'proposal' => ['p_kron_1', 'Require 5+ shares for early access to Solver v2?', 'Rewards loyal KRON holders with first-week testing rights.', 'Yes — 5+ Share Gate', 140, 'Open to Everyone', 112],
-            ],
-            [
-                'id' => 'cmp_volt',
-                'officialName' => 'Crimson Bolt Blitz Co.',
-                'displayName' => 'Bolt Blitz',
-                'ticker' => 'BOLT',
-                'logo' => makeSvgLogo('#FEF2F2', '#E11D48', '<path d="M66 24L34 66h24l-4 30 32-42H62l4-30z"/>'),
-                'homeUrl' => 'https://boltblitz.morse.app',
-                'tips' => 'Runs 1-minute bullet tournaments funded in Morse coins. Momentum traders love its fast intraday swings.',
-                'founderName' => 'Devon Brooks',
-                'founderHandle' => '@dbrooks',
-                'securityCode' => 'bolt123',
-                'ipoPrice' => 12.00,
-                'drift' => 0.011,
-                'vol' => 0.035,
-            ],
-            [
-                'id' => 'cmp_orb',
-                'officialName' => 'Amber Orbit Clearinghouse',
-                'displayName' => 'Amber Orbit',
-                'ticker' => 'ORBT',
-                'logo' => makeSvgLogo('#FFFBEB', '#D97706', '<circle cx="60" cy="60" r="26"/><path d="M22 60h76M60 22v76"/><circle cx="60" cy="60" r="8" fill="#D97706" stroke="none"/>'),
-                'homeUrl' => 'https://amberorbit.morse.app',
-                'tips' => 'Cross-league coin settlement desk. Tends to move steadily alongside overall market liquidity.',
-                'founderName' => 'Nadia Patel',
-                'founderHandle' => '@npatel',
-                'securityCode' => 'orbt123',
-                'ipoPrice' => 36.00,
-                'drift' => 0.002,
-                'vol' => 0.016,
-            ],
-        ];
-
-        $insertComp = $pdo->prepare(
-            'INSERT INTO zx_companies
-             (id, official_name, display_name, ticker, logo_data, home_url, tips, founder_name, founder_handle, security_code_hash, status, is_demo, ipo_price, current_price)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'LIVE\', 1, ?, ?)'
-        );
-        $insertCandle = $pdo->prepare(
-            'INSERT INTO zx_candles (company_id, ts_ms, open_price, high_price, low_price, close_price, volume) VALUES (?, ?, ?, ?, ?, ?, ?)'
-        );
-        $insertMeeting = $pdo->prepare(
-            'INSERT INTO zx_meetings (id, company_id, title, tag, author_name, body) VALUES (?, ?, ?, ?, ?, ?)'
-        );
-        $insertProposal = $pdo->prepare(
-            'INSERT INTO zx_proposals (id, company_id, title, description, option_a_label, option_a_votes, option_b_label, option_b_votes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-
-        foreach ($seeds as $s) {
-            $candles = generateInitialCandles($s['ipoPrice'], 44, $s['drift'], $s['vol']);
-            $lastPrice = $candles[count($candles) - 1][4];
-            $insertComp->execute([
-                $s['id'], $s['officialName'], $s['displayName'], $s['ticker'], $s['logo'],
-                $s['homeUrl'], $s['tips'], $s['founderName'], $s['founderHandle'],
-                password_hash($s['securityCode'], PASSWORD_DEFAULT), $s['ipoPrice'], $lastPrice,
-            ]);
-            foreach ($candles as $c) {
-                $insertCandle->execute([$s['id'], $c[0], $c[1], $c[2], $c[3], $c[4], $c[5]]);
-            }
-            if (!empty($s['meeting'])) {
-                [$mId, $mTitle, $mTag, $mBody] = $s['meeting'];
-                $insertMeeting->execute([$mId, $s['id'], $mTitle, $mTag, $s['founderName'], $mBody]);
-            }
-            if (!empty($s['proposal'])) {
-                [$pId, $pTitle, $pDesc, $aLbl, $aVotes, $bLbl, $bVotes] = $s['proposal'];
-                $insertProposal->execute([$pId, $s['id'], $pTitle, $pDesc, $aLbl, $aVotes, $bLbl, $bVotes]);
-            }
+    try {
+        $col = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'zx_companies' AND COLUMN_NAME = 'shares_issued'")->fetchColumn();
+        if ((int) $col === 0) {
+            $pdo->exec('ALTER TABLE zx_companies ADD COLUMN shares_issued INT UNSIGNED NOT NULL DEFAULT 0');
         }
+    } catch (Throwable $e) {
+        error_log('[Morse Exchange schema] ' . $e->getMessage());
+    }
+
+    // One-time clean-up: remove the seeded demo ("AI") companies, their candles,
+    // meetings, proposals and votes. Anyone still holding demo shares gets the
+    // coins they paid back (average cost x shares they bought, rounded down).
+    $done = $pdo->query("SELECT v FROM zx_meta WHERE k = 'cleanup_demo_v2'")->fetchColumn();
+    if ($done === false) {
+        $pdo->beginTransaction();
+        try {
+            $ins = $pdo->prepare("INSERT IGNORE INTO zx_meta (k, v) VALUES ('cleanup_demo_v2', 'running')");
+            $ins->execute();
+            if ($ins->rowCount() === 1) {
+                $demo = $pdo->query(
+                    "SELECT id, ticker FROM zx_companies WHERE is_demo = 1
+                     OR (founder_user_id IS NULL AND id IN ('cmp_rook', 'cmp_dash', 'cmp_kron', 'cmp_volt', 'cmp_orb'))"
+                )->fetchAll();
+                foreach ($demo as $d) {
+                    $hs = $pdo->prepare(
+                        'SELECT h.user_id, h.shares, h.locked_shares, h.avg_cost, u.morse_user_id, u.account_type
+                         FROM zx_holdings h JOIN zx_users u ON u.id = h.user_id WHERE h.company_id = ? FOR UPDATE'
+                    );
+                    $hs->execute([$d['id']]);
+                    foreach ($hs->fetchAll() as $h) {
+                        $bought = max(0, (int) $h['shares'] - (int) $h['locked_shares']);
+                        $refund = (int) floor($bought * (float) $h['avg_cost']);
+                        if ($refund > 0) {
+                            zxChangeCoins($pdo, [
+                                'id' => (int) $h['user_id'],
+                                'morse_user_id' => (string) $h['morse_user_id'],
+                                'account_type' => $h['account_type'],
+                            ], $refund, 'demo_refund', (string) $d['ticker']);
+                        }
+                    }
+                    // candles, holdings, trades, ipo entries, meetings, replies, proposals, votes cascade
+                    $pdo->prepare('DELETE FROM zx_companies WHERE id = ?')->execute([$d['id']]);
+                }
+                $pdo->prepare("UPDATE zx_meta SET v = ? WHERE k = 'cleanup_demo_v2'")->execute(['done:' . count($demo)]);
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('[Morse Exchange cleanup] ' . $e->getMessage());
+        }
+    }
+
+    // The first and only starting listing: Morse Exchange itself (house listing, no founder).
+    $has = $pdo->prepare("SELECT 1 FROM zx_companies WHERE id = 'cmp_mex' LIMIT 1");
+    $has->execute();
+    if (!$has->fetchColumn()) {
+        $nowMs = (int) round(microtime(true) * 1000);
+        $pdo->prepare(
+            "INSERT IGNORE INTO zx_companies
+             (id, official_name, display_name, ticker, logo_data, home_url, tips, founder_user_id, founder_name, founder_handle,
+              security_code_hash, status, is_demo, ipo_price, current_price, shares_issued)
+             VALUES ('cmp_mex', 'Morse Exchange Inc.', 'Morse Exchange', 'MEX', ?, 'https://alltherex.com/exchange/', ?, NULL,
+              'Morse Exchange', '@exchange', ?, 'LIVE', 0, 10.00, 10.00, 0)"
+        )->execute([
+            makeSvgLogo('#0F172A', '#FBBF24', '<path d="M30 84V46l15 16 15-22 15 22 15-16v38"/><path d="M26 92h68"/>'),
+            'The Morse Exchange itself, the home of Morse Coins trading and IPOs. Its price moves only when real players buy and sell.',
+            password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT),
+        ]);
+        $pdo->prepare(
+            'INSERT INTO zx_candles (company_id, ts_ms, open_price, high_price, low_price, close_price, volume)
+             SELECT ?, ?, 10.00, 10.00, 10.00, 10.00, 0 FROM DUAL
+             WHERE NOT EXISTS (SELECT 1 FROM zx_candles WHERE company_id = ?)'
+        )->execute(['cmp_mex', $nowMs, 'cmp_mex']);
     }
 
     $checked = true;
@@ -642,38 +582,13 @@ function recordPriceTick(PDO $pdo, string $companyId, float $currentPrice, float
     return $nextPrice;
 }
 
-function maybeRunBackgroundSimTicks(PDO $pdo): void
-{
-    $enabled = strtolower(envOrDefault('ENABLE_SIM_TICKS', 'true')) !== 'false';
-    if (!$enabled) {
-        return;
-    }
-    $lockFile = sys_get_temp_dir() . '/morse_php_tick_ts.txt';
-    $lastRun = is_file($lockFile) ? (float) @file_get_contents($lockFile) : 0.0;
-    $now = microtime(true);
-    if (($now - $lastRun) < 2.4) {
-        return;
-    }
-    @file_put_contents($lockFile, (string) $now, LOCK_EX);
-
-    try {
-        $rows = $pdo->query('SELECT id, current_price FROM zx_companies')->fetchAll();
-        foreach ($rows as $c) {
-            $move = ((mt_rand() / mt_getrandmax()) - 0.5) * 0.015;
-            recordPriceTick($pdo, (string) $c['id'], (float) $c['current_price'], $move);
-        }
-    } catch (Throwable $e) {
-        // Non-blocking background tick
-    }
-}
-
 function fetchFullMarketPayload(PDO $pdo, ?int $userId, ?array $authUser = null): array
 {
     $companyRows = $pdo->query(
         'SELECT id, official_name, display_name, ticker, logo_data, home_url, tips,
                 founder_name, founder_handle, status, is_demo, ipo_price, current_price,
-                ipo_total_pool, ipo_winner_name
-         FROM zx_companies ORDER BY created_at DESC'
+                ipo_total_pool, ipo_winner_name, shares_issued, founder_user_id
+         FROM zx_companies ORDER BY (id = \'cmp_mex\') DESC, created_at DESC'
     )->fetchAll();
 
     // Fetch recent candles per company cleanly without requiring MySQL 8 window functions
@@ -800,6 +715,8 @@ function fetchFullMarketPayload(PDO $pdo, ?int $userId, ?array $authUser = null)
             'founderHandle' => (string) $c['founder_handle'],
             'status' => (string) $c['status'],
             'isDemo' => (bool) $c['is_demo'],
+            'isHouse' => $c['id'] === 'cmp_mex',
+            'sharesIssued' => (int) $c['shares_issued'],
             'ipoPrice' => (float) $c['ipo_price'],
             'currentPrice' => (float) $c['current_price'],
             'candles' => $candlesByCompany[$cId] ?? [],
@@ -857,7 +774,6 @@ try {
 
     // GET /api/bootstrap
     if ($method === 'GET' && $segments === ['bootstrap']) {
-        maybeRunBackgroundSimTicks($pdo);
         $user = getAuthenticatedUser($pdo);
         jsonResponse(200, fetchFullMarketPayload($pdo, $user['id'] ?? null, $user));
     }
@@ -1017,6 +933,9 @@ try {
     }
 
     // POST /api/companies/ipo
+    // The founder sets the IPO price and how many founder shares they get.
+    // Founder shares are votes only (locked, never sellable for coins). There is
+    // no prediction pot, so launching an IPO neither costs nor creates coins.
     if ($method === 'POST' && $segments === ['companies', 'ipo']) {
         $user = requireTrader($pdo);
         $body = readJsonBody();
@@ -1029,8 +948,8 @@ try {
         $homeUrl = safeUrl((string) ($body['homeUrl'] ?? ''));
         $tips = substr(trim((string) ($body['tips'] ?? '')), 0, 360);
         $initialVote = (float) ($body['initialVote'] ?? 0);
-        $predictedPrice = (float) ($body['predictedPrice'] ?? 0);
-        $betCoins = (int) floor((float) ($body['betCoins'] ?? 0));
+        $rawShares = $body['founderShares'] ?? 10;
+        $founderShares = is_numeric($rawShares) ? (float) $rawShares : -1.0;
 
         if (mb_strlen($officialName) < 2 || mb_strlen($displayName) < 2) {
             jsonResponse(400, ['error' => 'Valid official and display names are required.']);
@@ -1038,25 +957,23 @@ try {
         if (strlen($ticker) < 2 || strlen($ticker) > 5) {
             jsonResponse(400, ['error' => 'Ticker must be 2–5 characters.']);
         }
+        if ($ticker === 'MEX') {
+            jsonResponse(409, ['error' => 'Ticker "MEX" belongs to Morse Exchange.']);
+        }
         if (strlen($securityCode) < 4) {
             jsonResponse(400, ['error' => 'Security code must be at least 4 characters.']);
         }
         if (!is_finite($initialVote) || $initialVote < 1 || $initialVote > 100000) {
-            jsonResponse(400, ['error' => 'Invalid IPO price vote.']);
+            jsonResponse(400, ['error' => 'Invalid IPO price.']);
         }
-        if (!is_finite($predictedPrice) || $predictedPrice < 1 || $predictedPrice > 100000) {
-            jsonResponse(400, ['error' => 'Invalid predicted IPO price.']);
+        if ($founderShares != floor($founderShares) || $founderShares < 1 || $founderShares > 1000) {
+            jsonResponse(400, ['error' => 'Choose a whole number of founder shares from 1 to 1,000.']);
         }
-        if ($betCoins < 5) {
-            jsonResponse(400, ['error' => 'Minimum IPO wager is 5 Morse coins.']);
-        }
-        if ($betCoins > 1000000) {
-            jsonResponse(400, ['error' => 'Maximum IPO wager is 1,000,000 Morse coins.']);
-        }
-        if ($logoData !== '' && (strlen($logoData) > 600000 || preg_match('#^(data:image/(png|jpeg|jpg|gif|webp|svg\+xml)[;,]|https://)#i', $logoData) !== 1)) {
+        $founderShares = (int) $founderShares;
+        if ($logoData !== '' && (strlen($logoData) > 600000 || preg_match('#^(data:image/(png|jpeg|jpg|gif|webp|svg\\+xml)[;,]|https://)#i', $logoData) !== 1)) {
             jsonResponse(400, ['error' => 'Logo must be an uploaded image (under 600 KB).']);
         }
-        // One IPO per account per day (each IPO pays a prediction pot in shared Morse Coins).
+        // One IPO per account per day.
         $recent = $pdo->prepare('SELECT COUNT(*) FROM zx_companies WHERE founder_user_id = ? AND created_at > (NOW() - INTERVAL 1 DAY)');
         $recent->execute([$user['id']]);
         if ((int) $recent->fetchColumn() >= 1) {
@@ -1076,86 +993,26 @@ try {
                 jsonResponse(409, ['error' => "Ticker \"{$ticker}\" is already listed."]);
             }
 
-            if (!zxChangeCoins($pdo, $user, -$betCoins, 'ipo_bet', $ticker)) {
-                $pdo->rollBack();
-                jsonResponse(400, ['error' => zxNoFundsMessage($user, $betCoins)]);
-            }
-
-            $rivalNames = ['Maya_Q', 'KnightFork', 'BlitzWolf', 'SignalFox'];
-            $betChoices = [5, 10, 15, 20, 25, 40];
-            $allEntries = [[
-                'userId' => $user['id'],
-                'name' => (string) $uRow['name'],
-                'isUser' => true,
-                'initialVote' => $initialVote,
-                'predictedPrice' => $predictedPrice,
-                'betCoins' => (float) $betCoins,
-            ]];
-
-            foreach ($rivalNames as $rName) {
-                $rv = max(1.0, round($initialVote * (0.76 + (mt_rand() / mt_getrandmax()) * 0.48), 2));
-                $rb = (float) $betChoices[array_rand($betChoices)];
-                $rp = max(1.0, round($rv * (0.9 + (mt_rand() / mt_getrandmax()) * 0.22), 2));
-                $allEntries[] = [
-                    'userId' => null,
-                    'name' => $rName,
-                    'isUser' => false,
-                    'initialVote' => $rv,
-                    'predictedPrice' => $rp,
-                    'betCoins' => $rb,
-                ];
-            }
-
-            $totalPool = round(array_sum(array_column($allEntries, 'betCoins')), 2);
-
-            // Undercover 3x Vote Rule behind the scenes: every 1 Morse coin bet adds 3 extra votes
-            $weightedSum = 0.0;
-            $totalWeight = 0.0;
-            foreach ($allEntries as $e) {
-                $undercoverVotes = $e['betCoins'] * 3.0;
-                $weightedSum += $e['initialVote'] * 1.0 + $e['predictedPrice'] * $undercoverVotes;
-                $totalWeight += 1.0 + $undercoverVotes;
-            }
-
-            $officialPrice = max(1.0, round($weightedSum / max(1.0, $totalWeight), 2));
-            usort($allEntries, static function (array $a, array $b) use ($officialPrice): int {
-                return abs($a['predictedPrice'] - $officialPrice) <=> abs($b['predictedPrice'] - $officialPrice);
-            });
-            $winner = $allEntries[0];
-
-            if ($winner['isUser']) {
-                zxChangeCoins($pdo, $user, (int) floor($totalPool), 'ipo_pot', $ticker);
-            }
-
+            $officialPrice = round($initialVote, 2);
             $nowMs = (int) round(microtime(true) * 1000);
             $companyId = 'cmp_' . $nowMs . '_' . mt_rand(10, 99);
-            $openPrice = round($officialPrice * 1.008, 2);
 
             $pdo->prepare(
                 'INSERT INTO zx_companies
-                 (id, official_name, display_name, ticker, logo_data, home_url, tips, founder_user_id, founder_name, founder_handle, security_code_hash, status, is_demo, ipo_price, current_price, ipo_total_pool, ipo_winner_name)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'NEW IPO\', 0, ?, ?, ?, ?)'
+                 (id, official_name, display_name, ticker, logo_data, home_url, tips, founder_user_id, founder_name, founder_handle, security_code_hash, status, is_demo, ipo_price, current_price, shares_issued)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'NEW IPO\', 0, ?, ?, ?)'
             )->execute([
                 $companyId, $officialName, $displayName, $ticker, $logoData, $homeUrl, $tips,
                 $user['id'], $uRow['name'], $uRow['handle'], password_hash($securityCode, PASSWORD_DEFAULT),
-                $officialPrice, $openPrice, $totalPool, $winner['name'],
+                $officialPrice, $officialPrice, $founderShares,
             ]);
 
-            $cStmt = $pdo->prepare('INSERT INTO zx_candles (company_id, ts_ms, open_price, high_price, low_price, close_price, volume) VALUES (?, ?, ?, ?, ?, ?, ?)');
-            $cStmt->execute([$companyId, $nowMs - 15000, $officialPrice, round($officialPrice * 1.012, 2), round($officialPrice * 0.992, 2), $officialPrice, (int) floor($totalPool * 2)]);
-            $cStmt->execute([$companyId, $nowMs, $officialPrice, round($officialPrice * 1.018, 2), round($officialPrice * 0.995, 2), $openPrice, (int) floor($totalPool)]);
+            $pdo->prepare('INSERT INTO zx_candles (company_id, ts_ms, open_price, high_price, low_price, close_price, volume) VALUES (?, ?, ?, ?, ?, ?, 0)')
+                ->execute([$companyId, $nowMs, $officialPrice, $officialPrice, $officialPrice, $officialPrice]);
 
-            $eStmt = $pdo->prepare(
-                'INSERT INTO zx_ipo_entries (company_id, user_id, participant_name, initial_vote_price, predicted_price, bet_coins, undercover_weight, is_winner)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-            );
-            foreach ($allEntries as $e) {
-                $isWin = ($e['name'] === $winner['name'] && $e['predictedPrice'] === $winner['predictedPrice']) ? 1 : 0;
-                $eStmt->execute([$companyId, $e['userId'], $e['name'], $e['initialVote'], $e['predictedPrice'], $e['betCoins'], (int) ($e['betCoins'] * 3), $isWin]);
-            }
-
-            // 10 founder shares: count for votes, but locked (cannot be sold for coins).
-            $pdo->prepare('INSERT INTO zx_holdings (user_id, company_id, shares, locked_shares, avg_cost) VALUES (?, ?, 10, 10, ?)')->execute([$user['id'], $companyId, $officialPrice]);
+            // Founder shares: count for votes, but locked (cannot be sold for coins).
+            $pdo->prepare('INSERT INTO zx_holdings (user_id, company_id, shares, locked_shares, avg_cost) VALUES (?, ?, ?, ?, ?)')
+                ->execute([$user['id'], $companyId, $founderShares, $founderShares, $officialPrice]);
 
             $pdo->prepare('INSERT INTO zx_meetings (id, company_id, title, tag, author_name, body) VALUES (?, ?, ?, ?, ?, ?)')->execute([
                 'm_ipo_' . $nowMs,
@@ -1163,16 +1020,7 @@ try {
                 "Official IPO Launch — Welcome to {$displayName}!",
                 'Announcement',
                 $uRow['name'],
-                "We are officially live on the Morse Exchange at an opening IPO price of ◈ " . number_format($officialPrice, 2) . ". {$tips}",
-            ]);
-
-            $pdo->prepare('INSERT INTO zx_proposals (id, company_id, title, description, option_a_label, option_a_votes, option_b_label, option_b_votes) VALUES (?, ?, ?, ?, ?, 10, ?, 5)')->execute([
-                'p_ipo_' . $nowMs,
-                $companyId,
-                "First Post-IPO Priority for {$displayName}?",
-                'Shareholders vote with their holdings to steer our first milestone after launch.',
-                'Focus on Rapid Growth',
-                'Build Community Reserves',
+                "We are officially live on the Morse Exchange at an IPO price of ◈ " . number_format($officialPrice, 2) . ". {$tips}",
             ]);
 
             $pdo->commit();
@@ -1182,11 +1030,7 @@ try {
                 'companyId' => $companyId,
                 'ipoResult' => [
                     'officialPrice' => $officialPrice,
-                    'totalPool' => $totalPool,
-                    'winnerName' => $winner['name'],
-                    'userWon' => (bool) $winner['isUser'],
-                    'yourGuess' => $predictedPrice,
-                    'yourBet' => (float) $betCoins,
+                    'founderShares' => $founderShares,
                 ],
             ], $payload));
         } catch (Throwable $e) {

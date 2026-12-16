@@ -197,11 +197,6 @@
           <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
           <span id="dbStatusLabel">Local Preview</span>
         </span>
-        <button id="toggleSimBtn" type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors">
-          <span id="simDot" class="w-2 h-2 rounded-full bg-[#00C805] live-dot"></span>
-          <span id="simLabel">Live Feed On</span>
-        </button>
       </div>
     </div>
 
@@ -794,11 +789,11 @@
           </div>
         </div>
 
-        <!-- STEP 4: SECURITY RE-CHECK & IPO PRICE VOTE -->
+        <!-- STEP 4: SECURITY RE-CHECK, IPO PRICE & FOUNDER SHARES -->
         <div id="wizardStep4" class="hidden space-y-5">
           <div>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Security Re-Check &amp; IPO Vote</h2>
-            <p class="text-sm text-slate-500 mt-1">Sign in again with your company security code to lock in the launch, then cast your starting IPO price vote.</p>
+            <p class="text-sm text-slate-500 mt-1">Sign in again with your company security code to lock in the launch, then set your IPO price and how many founder shares you get.</p>
           </div>
 
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3">
@@ -817,8 +812,8 @@
 
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
             <div class="flex items-center justify-between">
-              <label for="wizInitialVotePrice" class="text-xs font-bold text-slate-900">Your IPO Price Vote (Morse Coins)</label>
-              <span class="text-[11px] font-semibold text-[#00A804]">Standard Launch Vote</span>
+              <label for="wizInitialVotePrice" class="text-xs font-bold text-slate-900">Your IPO Price (Morse Coins)</label>
+              <span class="text-[11px] font-semibold text-[#00A804]">Starting price</span>
             </div>
             <div class="relative">
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono font-bold text-slate-500">◈</span>
@@ -826,77 +821,23 @@
                 class="w-full pl-9 pr-4 py-2.5 text-base font-mono font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900 tabular-nums" />
             </div>
             <p class="text-[11px] text-slate-500">
-              Range: ◈ 1 to ◈ 100,000. All launch participants submit private price votes. Next: the sealed IPO Prediction Pool.
+              Range: ◈ 1 to ◈ 100,000. Your company opens at this price; after that, real players' buys and sells move it.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="wizFounderShares" class="text-xs font-bold text-slate-900">Founder Shares You Get</label>
+              <span class="text-[11px] font-semibold text-slate-500">1 to 1,000</span>
+            </div>
+            <input id="wizFounderShares" type="number" min="1" max="1000" step="1" value="10"
+              class="w-full px-3.5 py-2.5 text-base font-mono font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900 tabular-nums" />
+            <p class="text-[11px] text-slate-500">
+              Founder shares give you voting power in your company. They are locked, so they can't be sold for Morse Coins. Launching an IPO is free.
             </p>
           </div>
         </div>
 
-        <!-- PHASE 5: SEALED IPO PREDICTION POOL (ALL OTHER BETS HIDDEN) -->
-        <div id="wizardStepIpoBet" class="hidden space-y-5">
-          <div>
-            <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 mb-1.5">
-              Morse Coins Only • Sealed Pool
-            </span>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">IPO Prediction Pool</h2>
-            <p class="text-sm text-slate-500 mt-1">
-              Wager 5+ Morse coins on what you think the final IPO price will open at. Other players' bets are completely hidden—closest guess wins the pot.
-            </p>
-          </div>
-
-          <!-- Sealed Privacy Status Card (Zero other bets visible) -->
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                  <path d="M7 11V7a5 5 0 0110 0v4" />
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <div class="text-xs font-bold text-slate-900">Blind Prediction Round</div>
-                <div id="ipoSealedParticipantsText" class="text-[11px] text-slate-500">Launch traders have locked in sealed entries (all bets hidden)</div>
-              </div>
-            </div>
-            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded bg-white border border-slate-200 text-slate-600 shrink-0">Sealed</span>
-          </div>
-
-          <!-- Mock Morse Wallet Checkout Card -->
-          <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-4">
-            <div class="flex items-center justify-between text-xs pb-2.5 border-b border-slate-100">
-              <span class="font-bold text-slate-800">Morse Wallet Checkout</span>
-              <span class="font-mono text-slate-500">Balance: <strong id="ipoWalletBal" class="text-slate-900">◈ 0.00</strong></span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="ipoPredictedPrice" class="block text-xs font-semibold text-slate-700 mb-1">Your Predicted IPO Price</label>
-                <div class="relative">
-                  <span class="absolute left-3 top-1/2 -translate-y-1/2 font-mono font-bold text-slate-400">◈</span>
-                  <input id="ipoPredictedPrice" type="number" min="1" max="100000" step="0.5" value="28"
-                    class="w-full pl-8 pr-3 py-2 text-sm font-mono font-bold border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900 tabular-nums" />
-                </div>
-              </div>
-              <div>
-                <label for="ipoBetAmount" class="block text-xs font-semibold text-slate-700 mb-1">Your Wager (Min 5 Morse)</label>
-                <div class="relative">
-                  <span class="absolute left-3 top-1/2 -translate-y-1/2 font-mono font-bold text-amber-600">◈</span>
-                  <input id="ipoBetAmount" type="number" min="5" max="1000000" step="1" value="10"
-                    class="w-full pl-8 pr-3 py-2 text-sm font-mono font-bold border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900 tabular-nums" />
-                </div>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-[11px] text-slate-400 mr-1">Quick bet:</span>
-              <button type="button" data-bet="5" class="ipo-bet-chip px-2.5 py-1 rounded text-xs font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">◈ 5</button>
-              <button type="button" data-bet="15" class="ipo-bet-chip px-2.5 py-1 rounded text-xs font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">◈ 15</button>
-              <button type="button" data-bet="30" class="ipo-bet-chip px-2.5 py-1 rounded text-xs font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">◈ 30</button>
-              <button type="button" data-bet="75" class="ipo-bet-chip px-2.5 py-1 rounded text-xs font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">◈ 75</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- PHASE 6: IPO LAUNCH RESULT (OTHER BETS STAY STRICTLY HIDDEN) -->
+        <!-- STEP 5: IPO LAUNCH RESULT -->
         <div id="wizardStepIpoResult" class="hidden space-y-5">
           <div class="text-center space-y-2">
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-50 border border-emerald-200 text-[#00A804] text-xs font-bold">
@@ -904,7 +845,7 @@
             </div>
             <h2 id="ipoResCompanyTitle" class="text-2xl font-extrabold text-slate-900 tracking-tight">Company Live</h2>
             <div class="pt-1">
-              <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Official Averaged Launch Price</div>
+              <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">IPO Price</div>
               <div id="ipoResFinalPrice" class="font-mono text-4xl font-extrabold text-[#00C805] tabular-nums mt-0.5">◈ 0.00</div>
             </div>
           </div>
@@ -914,7 +855,6 @@
             <div id="ipoResWinnerSub" class="text-xs"></div>
           </div>
 
-          <!-- Your Own Sealed Entry Summary Only -->
           <div id="ipoResYourSummary" class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs"></div>
         </div>
 
@@ -1361,182 +1301,17 @@
         return candles;
       }
 
+      // No made-up companies: listings come only from the server (Morse Exchange + real player IPOs).
       function createSeedCompanies() {
-        const specs = [
-          {
-            id: 'cmp_rook',
-            officialName: 'Rook Signal Labs Ltd.',
-            displayName: 'Rook Signal',
-            ticker: 'ROOK',
-            logo: PRESET_LOGOS[0].url,
-            homeUrl: 'https://rooksignal.morse.app',
-            tips: 'Builds low-latency Morse chess clocks and telemetry relays. Watch for sharp volume spikes right after tournament weekends.',
-            founderName: 'Elena Vance',
-            founderHandle: '@evance',
-            securityCode: 'rook123',
-            ipoPrice: 28.00,
-            drift: 0.008,
-            vol: 0.024,
-            meetings: [
-              {
-                id: 'm_rook_1',
-                title: 'Q3 Relay Hardware Rollout & Tournament Roadmap',
-                tag: 'Roadmap Session',
-                date: '2 hours ago',
-                author: 'Elena Vance',
-                body: 'Our Version 4 optical Morse boards shipped to 14 chess clubs. Next month we open shareholder voting on whether to subsidize junior leagues.',
-                replies: [
-                  { author: 'Milo K.', shares: 42, text: 'Strong rollout—holding my shares through the championship.' }
-                ]
-              }
-            ],
-            proposals: [
-              {
-                id: 'p_rook_1',
-                title: 'Expand Morse Chess Arena sponsorships this quarter?',
-                desc: 'Allocates treasury coins to prize pools to boost brand adoption and trading volume.',
-                options: [
-                  { label: 'Approve Sponsorships', votes: 165 },
-                  { label: 'Save Treasury Coins', votes: 78 }
-                ],
-                userVotedIdx: null
-              }
-            ]
-          },
-          {
-            id: 'cmp_dash',
-            officialName: 'DashDot Logistics Corp.',
-            displayName: 'DashDot',
-            ticker: 'DDOT',
-            logo: PRESET_LOGOS[1].url,
-            homeUrl: 'https://dashdot.morse.app',
-            tips: 'Steady, defensive signal-routing utility with low drawdowns. Popular among long-term shareholders collecting governance influence.',
-            founderName: 'Marcus Chen',
-            founderHandle: '@mchen',
-            securityCode: 'ddot123',
-            ipoPrice: 16.50,
-            drift: 0.005,
-            vol: 0.018,
-            meetings: [
-              {
-                id: 'm_dash_1',
-                title: 'Uptime Report: 99.98% Across All Code Nodes',
-                tag: 'Announcement',
-                date: 'Yesterday',
-                author: 'Marcus Chen',
-                body: 'Zero packet drops during peak blitz matches. Expanding bandwidth capacity in Q4.',
-                replies: []
-              }
-            ],
-            proposals: [
-              {
-                id: 'p_dash_1',
-                title: 'Launch open API for community analytics bots?',
-                desc: 'Lets traders build custom Morse signal trackers on top of DashDot.',
-                options: [
-                  { label: 'Open Public API', votes: 210 },
-                  { label: 'Keep Internal Only', votes: 64 }
-                ],
-                userVotedIdx: null
-              }
-            ]
-          },
-          {
-            id: 'cmp_kron',
-            officialName: 'Kronos Endgame Holdings',
-            displayName: 'Kronos Grid',
-            ticker: 'KRON',
-            logo: PRESET_LOGOS[2].url,
-            homeUrl: 'https://kronosgrid.morse.app',
-            tips: 'High-beta AI endgame solver studio. Expect wide red and green candles around model benchmark drops.',
-            founderName: 'Sora Takahashi',
-            founderHandle: '@sora_t',
-            securityCode: 'kron123',
-            ipoPrice: 54.00,
-            drift: -0.004,
-            vol: 0.032,
-            meetings: [
-              {
-                id: 'm_kron_1',
-                title: 'Neural Tablebase v2 Preview',
-                tag: 'Live Meeting',
-                date: '4 hours ago',
-                author: 'Sora Takahashi',
-                body: 'Compressed 7-piece endgame lookups by 60%. Community beta opens to all shareholders holding 5+ shares.',
-                replies: []
-              }
-            ],
-            proposals: [
-              {
-                id: 'p_kron_1',
-                title: 'Require 5+ shares for early access to Solver v2?',
-                desc: 'Rewards loyal KRON holders with first-week testing rights.',
-                options: [
-                  { label: 'Yes — 5+ Share Gate', votes: 140 },
-                  { label: 'Open to Everyone', votes: 112 }
-                ],
-                userVotedIdx: null
-              }
-            ]
-          },
-          {
-            id: 'cmp_volt',
-            officialName: 'Crimson Bolt Blitz Co.',
-            displayName: 'Bolt Blitz',
-            ticker: 'BOLT',
-            logo: PRESET_LOGOS[3].url,
-            homeUrl: 'https://boltblitz.morse.app',
-            tips: 'Runs 1-minute bullet tournaments funded in Morse coins. Momentum traders love its fast intraday swings.',
-            founderName: 'Devon Brooks',
-            founderHandle: '@dbrooks',
-            securityCode: 'bolt123',
-            ipoPrice: 12.00,
-            drift: 0.011,
-            vol: 0.035,
-            meetings: [],
-            proposals: []
-          },
-          {
-            id: 'cmp_orb',
-            officialName: 'Amber Orbit Clearinghouse',
-            displayName: 'Amber Orbit',
-            ticker: 'ORBT',
-            logo: PRESET_LOGOS[4].url,
-            homeUrl: 'https://amberorbit.morse.app',
-            tips: 'Cross-league coin settlement desk. Tends to move steadily alongside overall market liquidity.',
-            founderName: 'Nadia Patel',
-            founderHandle: '@npatel',
-            securityCode: 'orbt123',
-            ipoPrice: 36.00,
-            drift: 0.002,
-            vol: 0.016,
-            meetings: [],
-            proposals: []
-          }
-        ];
-
-        return specs.map(s => {
-          const candles = generateCandleHistory(s.ipoPrice, 44, s.drift, s.vol);
-          return {
-            ...s,
-            status: 'LIVE',
-            isDemo: true,
-            candles,
-            currentPrice: candles[candles.length - 1].c,
-            ipoRecord: null
-          };
-        });
+        return [];
       }
 
-      /* -------------------------------------------------------
-         3. APPLICATION STATE & PERSISTENCE
-      -------------------------------------------------------- */
       let state = {
         user: null,
         companies: [],
         portfolio: {},
         ui: {
-          activeCompanyId: 'cmp_rook',
+          activeCompanyId: 'cmp_mex',
           workspaceTab: 'trade',
           timeframe: '1m',
           orderSide: 'buy',
@@ -1545,6 +1320,7 @@
           liveSim: true
         }
       };
+
 
       function saveState() {
         try {
@@ -1576,7 +1352,7 @@
           // Fallback to clean seed
         }
         state.companies = createSeedCompanies();
-        state.ui.activeCompanyId = state.companies[0].id;
+        state.ui.activeCompanyId = state.companies.length ? state.companies[0].id : 'cmp_mex';
       }
 
       function getActiveCompany() {
@@ -1623,33 +1399,19 @@
       function startMarketLoop() {
         if (marketTimer) clearInterval(marketTimer);
         marketTimer = setInterval(async () => {
-          if (!state.ui.liveSim) return;
-          if (apiOnline) {
-            try {
-              const data = await apiRequest('/api/bootstrap');
-              applyServerPayload(data);
-              renderHeaderAndSummary();
-              renderDirectory();
-              renderCompanyHeader();
-              renderOrderTicket();
-              if (state.ui.workspaceTab === 'trade') {
-                renderCandlestickChart();
-              }
-            } catch (err) {
-              // Silent retry on next poll interval
+          if (!apiOnline) return;
+          try {
+            const data = await apiRequest('/api/bootstrap');
+            applyServerPayload(data);
+            renderHeaderAndSummary();
+            renderDirectory();
+            renderCompanyHeader();
+            renderOrderTicket();
+            if (state.ui.workspaceTab === 'trade') {
+              renderCandlestickChart();
             }
-            return;
-          }
-          state.companies.forEach(c => {
-            const move = (Math.random() - 0.495) * 0.015;
-            applyPriceTick(c, move);
-          });
-          renderHeaderAndSummary();
-          renderDirectory();
-          renderCompanyHeader();
-          renderOrderTicket();
-          if (state.ui.workspaceTab === 'trade') {
-            renderCandlestickChart();
+          } catch (err) {
+            // Silent retry on next poll interval
           }
         }, 2500);
       }
@@ -2144,8 +1906,18 @@
         document.getElementById('directoryCountBadge').textContent = `${filtered.length} live`;
 
         if (filtered.length === 0) {
-          listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No companies match this filter yet.</div>`;
+          const onlyHouse = state.companies.length <= 1 && !q && state.ui.dirFilter === 'all';
+          listEl.innerHTML = onlyHouse || state.companies.length === 0
+            ? `<div class="px-5 py-8 text-center space-y-2">
+                 <div class="w-10 h-10 mx-auto rounded-xl bg-slate-900 text-white flex items-center justify-center text-lg">↗</div>
+                 <div class="text-sm font-bold text-slate-800">Be the first to launch an IPO</div>
+                 <p class="text-xs text-slate-500">Only real players list companies here. Tap <strong>+ Create Company</strong> to put yours on the market.</p>
+               </div>`
+            : `<div class="p-6 text-center text-xs text-slate-400">No companies match this filter yet.</div>`;
           return;
+        }
+        if (state.companies.length <= 1 && !q && state.ui.dirFilter === 'all') {
+          // fall through to render, then append the first-IPO hint below the list
         }
 
         listEl.innerHTML = filtered.map(c => {
@@ -2179,7 +1951,11 @@
               </div>
             </button>
           `;
-        }).join('');
+        }).join('') + (state.companies.length <= 1 && !q && state.ui.dirFilter === 'all' ? `
+          <div class="m-3 px-4 py-5 text-center space-y-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/60">
+            <div class="text-xs font-bold text-slate-800">Be the first to launch an IPO</div>
+            <p class="text-[11px] text-slate-500">Only real players list companies here. Tap <strong>+ Create Company</strong> to add yours.</p>
+          </div>` : '');
       }
 
       function renderCompanyHeader() {
@@ -2287,7 +2063,7 @@
         if (c.ipoRecord) {
           summaryBox.classList.remove('hidden');
           document.getElementById('ipoRecordSummaryText').textContent =
-            `Opened at ${fmtCoins(c.ipoRecord.officialPrice)} • ${fmtCoins(c.ipoRecord.totalPool)} pot won by ${c.ipoRecord.winnerName}`;
+            `Opened at ${fmtCoins(c.ipoRecord.officialPrice)}`;
         } else {
           summaryBox.classList.add('hidden');
         }
@@ -2447,7 +2223,7 @@
         homeUrl: '',
         tips: '',
         userInitialVote: 25,
-        rivals: [],
+        founderShares: 10,
         cropImg: null,
         cropZoom: 1,
         cropX: 0,
@@ -2603,16 +2379,6 @@
         }
       }
 
-      function generateLaunchParticipants(anchorPrice) {
-        const names = ['Maya_Q', 'KnightFork', 'BlitzWolf', 'SignalFox'];
-        return names.map(name => {
-          const initialVote = Math.max(1, +(anchorPrice * (0.76 + Math.random() * 0.48)).toFixed(2));
-          const betCoins = [5, 10, 15, 20, 25, 40][Math.floor(Math.random() * 6)];
-          const predictedPrice = Math.max(1, +(initialVote * (0.9 + Math.random() * 0.22)).toFixed(2));
-          return { name, initialVote, betCoins, predictedPrice };
-        });
-      }
-
       function renderWizardStep() {
         setWizardError('');
         const panels = [
@@ -2620,7 +2386,6 @@
           'wizardStep2',
           'wizardStep3',
           'wizardStep4',
-          'wizardStepIpoBet',
           'wizardStepIpoResult'
         ];
         panels.forEach((id, i) => {
@@ -2636,13 +2401,7 @@
           pill.textContent = `Step ${wiz.step} of 4`;
           bar.style.width = `${(wiz.step / 4) * 100}%`;
           backBtn.classList.toggle('invisible', wiz.step === 1);
-          nextBtn.textContent = wiz.step === 4 ? 'Confirm & Open IPO Pool' : 'Continue';
-        } else if (wiz.step === 5) {
-          pill.textContent = 'IPO Prediction Pool';
-          bar.style.width = '100%';
-          backBtn.classList.remove('invisible');
-          backBtn.textContent = 'Back';
-          nextBtn.textContent = 'Place Bet & Launch IPO';
+          nextBtn.textContent = wiz.step === 4 ? 'Confirm & Launch IPO' : 'Continue';
         } else {
           pill.textContent = 'Listed on Market';
           bar.style.width = '100%';
@@ -2658,11 +2417,6 @@
         if (wiz.step === 4 && state.user) {
           document.getElementById('wizConfirmAvatar').textContent = (state.user.name[0] || 'A').toUpperCase();
           document.getElementById('wizConfirmUser').textContent = `${state.user.name} (${state.user.handle})`;
-        }
-        if (wiz.step === 5 && state.user) {
-          document.getElementById('ipoWalletBal').textContent = fmtCoins(state.user.coins);
-          document.getElementById('ipoSealedParticipantsText').textContent =
-            `${wiz.rivals.length} other launch traders have locked in sealed entries (all bets hidden)`;
         }
       }
 
@@ -2681,7 +2435,6 @@
         wiz.homeUrl = '';
         wiz.tips = '';
         wiz.userInitialVote = 25;
-        wiz.rivals = [];
 
         document.getElementById('wizOfficialName').value = '';
         document.getElementById('wizTicker').value = '';
@@ -2692,8 +2445,6 @@
         document.getElementById('wizTipsCounter').textContent = '0 / 360';
         document.getElementById('wizRecheckCode').value = '';
         document.getElementById('wizInitialVotePrice').value = '25';
-        document.getElementById('ipoPredictedPrice').value = '25';
-        document.getElementById('ipoBetAmount').value = '10';
 
         setWizardLogoSource(PRESET_LOGOS[0].url);
         renderWizardStep();
@@ -2704,239 +2455,61 @@
         document.getElementById('createWizardModal').classList.add('hidden');
       }
 
-      /**
-       * Resolve IPO launch with Undercover 3x Vote Weighting (silently behind the scenes)
-       * while keeping ALL other players' bets & predictions completely hidden from view.
-       */
+      /** Launch the IPO: founder-set price and founder shares (votes only, locked). */
       async function resolveAndLaunchIPO() {
-        const userGuess = Number(document.getElementById('ipoPredictedPrice').value);
-        const userBet = Math.floor(Number(document.getElementById('ipoBetAmount').value));
-
-        if (!userGuess || userGuess < 1 || userGuess > 100000) {
-          setWizardError('Please enter a predicted IPO price between ◈ 1 and ◈ 100,000.');
+        if (!apiOnline) {
+          setWizardError('Morse Exchange could not reach its server. Please reload in a moment.');
           return;
         }
-        if (!userBet || userBet < 5) {
-          setWizardError('Minimum IPO prediction wager is 5 Morse coins.');
-          return;
-        }
-        if (userBet > state.user.coins) {
-          setWizardError(`Not enough Morse coins. You currently have ${fmtCoins(state.user.coins)}.`);
-          return;
-        }
+        try {
+          const res = await apiRequest('/api/companies/ipo', {
+            method: 'POST',
+            body: JSON.stringify({
+              officialName: wiz.officialName,
+              displayName: wiz.displayName,
+              ticker: wiz.ticker,
+              securityCode: wiz.securityCode,
+              logo: wiz.croppedLogoUrl || wiz.rawLogoSrc,
+              homeUrl: wiz.homeUrl,
+              tips: wiz.tips,
+              initialVote: wiz.userInitialVote,
+              founderShares: wiz.founderShares
+            })
+          });
+          applyServerPayload(res);
+          state.ui.activeCompanyId = res.companyId;
 
-        if (apiOnline) {
-          try {
-            const res = await apiRequest('/api/companies/ipo', {
-              method: 'POST',
-              body: JSON.stringify({
-                officialName: wiz.officialName,
-                displayName: wiz.displayName,
-                ticker: wiz.ticker,
-                securityCode: wiz.securityCode,
-                logo: wiz.croppedLogoUrl || wiz.rawLogoSrc,
-                homeUrl: wiz.homeUrl,
-                tips: wiz.tips,
-                initialVote: wiz.userInitialVote,
-                predictedPrice: userGuess,
-                betCoins: userBet
-              })
-            });
-            applyServerPayload(res);
-            state.ui.activeCompanyId = res.companyId;
+          const r = res.ipoResult || {};
+          document.getElementById('ipoResCompanyTitle').textContent = `${wiz.displayName} (${wiz.ticker})`;
+          document.getElementById('ipoResFinalPrice').textContent = fmtCoins(r.officialPrice);
 
-            const r = res.ipoResult;
-            const userDiff = Math.abs(r.yourGuess - r.officialPrice);
-            document.getElementById('ipoResCompanyTitle').textContent = `${wiz.displayName} (${wiz.ticker})`;
-            document.getElementById('ipoResFinalPrice').textContent = fmtCoins(r.officialPrice);
-
-            const winCard = document.getElementById('ipoResWinnerCard');
-            const winHead = document.getElementById('ipoResWinnerHeadline');
-            const winSub = document.getElementById('ipoResWinnerSub');
-            if (r.userWon) {
-              winCard.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 text-center space-y-1';
-              winHead.textContent = `You Won the ${fmtCoins(r.totalPool)} Prediction Pot!`;
-              winSub.textContent = `Your sealed guess (${fmtCoins(r.yourGuess)}) landed closest to ${fmtCoins(r.officialPrice)} — payout credited to your wallet.`;
-            } else {
-              winCard.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-center space-y-1';
-              winHead.textContent = `${r.winnerName} Won the ${fmtCoins(r.totalPool)} Pot`;
-              winSub.textContent = `Another participant landed closer to ${fmtCoins(r.officialPrice)}. You also received 10 founder shares!`;
-            }
-
-            document.getElementById('ipoResYourSummary').innerHTML = `
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-slate-500">Your Sealed Guess</span>
-                <span class="font-mono font-bold text-slate-900">${fmtCoins(r.yourGuess)} <span class="text-slate-400 font-normal">(off by ${fmtCoins(userDiff)})</span></span>
-              </div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-slate-500">Your Wager</span>
-                <span class="font-mono font-bold text-slate-900">${fmtCoins(r.yourBet)}</span>
-              </div>
-              <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-                <span>Other Players' Bets</span>
-                <span class="font-semibold text-slate-600">Private &amp; Hidden (Server-Sealed)</span>
-              </div>
-            `;
-
-            wiz.step = 6;
-            renderWizardStep();
-            renderAll();
-          } catch (err) {
-            setWizardError(err.message);
-          }
-          return;
-        }
-
-        // Deduct user's wager into the prediction pool
-        state.user.coins = +(state.user.coins - userBet).toFixed(2);
-
-        const allEntries = [
-          {
-            name: state.user.name,
-            isUser: true,
-            initialVote: wiz.userInitialVote,
-            betCoins: userBet,
-            predictedPrice: userGuess
-          },
-          ...wiz.rivals.map(r => ({ ...r, isUser: false }))
-        ];
-
-        const totalPool = allEntries.reduce((s, e) => s + e.betCoins, 0);
-
-        // Undercover 3x Vote Rule (quietly applied behind the scenes):
-        // - Each participant's initial IPO vote counts as 1 standard vote.
-        // - Every 1 Morse coin wagered silently adds 3 extra votes at the bettor's predicted price.
-        let weightedPriceSum = 0;
-        let totalVoteWeight = 0;
-
-        allEntries.forEach(e => {
-          const undercoverExtraVotes = e.betCoins * 3;
-          weightedPriceSum += e.initialVote * 1;
-          totalVoteWeight += 1;
-
-          weightedPriceSum += e.predictedPrice * undercoverExtraVotes;
-          totalVoteWeight += undercoverExtraVotes;
-        });
-
-        const officialIpoPrice = Math.max(1, +(weightedPriceSum / totalVoteWeight).toFixed(2));
-
-        // Closest prediction wins the entire Morse coin pool
-        const ranked = allEntries
-          .map(e => ({ ...e, diff: Math.abs(e.predictedPrice - officialIpoPrice) }))
-          .sort((a, b) => a.diff - b.diff);
-        const winner = ranked[0];
-
-        if (winner.isUser) {
-          state.user.coins = +(state.user.coins + totalPool).toFixed(2);
-        }
-
-        const now = Date.now();
-        const newCompany = {
-          id: 'cmp_' + now,
-          officialName: wiz.officialName,
-          displayName: wiz.displayName,
-          ticker: wiz.ticker,
-          logo: wiz.croppedLogoUrl || wiz.rawLogoSrc,
-          homeUrl: wiz.homeUrl,
-          tips: wiz.tips,
-          founderName: state.user.name,
-          founderHandle: state.user.handle,
-          securityCode: wiz.securityCode,
-          status: 'NEW IPO',
-          isDemo: false,
-          ipoPrice: officialIpoPrice,
-          currentPrice: officialIpoPrice,
-          candles: [
-            {
-              t: now - 15000,
-              o: officialIpoPrice,
-              h: +(officialIpoPrice * 1.012).toFixed(2),
-              l: +(officialIpoPrice * 0.992).toFixed(2),
-              c: officialIpoPrice,
-              v: Math.floor(totalPool * 2)
-            },
-            {
-              t: now,
-              o: officialIpoPrice,
-              h: +(officialIpoPrice * 1.018).toFixed(2),
-              l: +(officialIpoPrice * 0.995).toFixed(2),
-              c: +(officialIpoPrice * 1.008).toFixed(2),
-              v: Math.floor(totalPool)
-            }
-          ],
-          ipoRecord: {
-            officialPrice: officialIpoPrice,
-            totalPool,
-            winnerName: winner.name
-          },
-          meetings: [
-            {
-              id: 'm_ipo_' + now,
-              title: `Official IPO Launch — Welcome to ${wiz.displayName}!`,
-              tag: 'Announcement',
-              date: 'Just now',
-              author: state.user.name,
-              body: `We are officially live on the Morse Exchange at an opening IPO price of ${fmtCoins(officialIpoPrice)}. ${wiz.tips}`,
-              replies: []
-            }
-          ],
-          proposals: [
-            {
-              id: 'p_ipo_' + now,
-              title: `First Post-IPO Priority for ${wiz.displayName}?`,
-              desc: 'Shareholders vote with their holdings to steer our first milestone after launch.',
-              options: [
-                { label: 'Focus on Rapid Growth', votes: 10 },
-                { label: 'Build Community Reserves', votes: 5 }
-              ],
-              userVotedIdx: null
-            }
-          ]
-        };
-
-        newCompany.currentPrice = newCompany.candles[newCompany.candles.length - 1].c;
-        state.companies.unshift(newCompany);
-        state.portfolio[newCompany.id] = { shares: 10, avgCost: officialIpoPrice };
-        state.ui.activeCompanyId = newCompany.id;
-        saveState();
-
-        // Populate Result Screen (Other players' bets remain strictly hidden)
-        document.getElementById('ipoResCompanyTitle').textContent = `${newCompany.displayName} (${newCompany.ticker})`;
-        document.getElementById('ipoResFinalPrice').textContent = fmtCoins(officialIpoPrice);
-
-        const winCard = document.getElementById('ipoResWinnerCard');
-        const winHead = document.getElementById('ipoResWinnerHeadline');
-        const winSub = document.getElementById('ipoResWinnerSub');
-        const userDiff = Math.abs(userGuess - officialIpoPrice);
-
-        if (winner.isUser) {
+          const winCard = document.getElementById('ipoResWinnerCard');
           winCard.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 text-center space-y-1';
-          winHead.textContent = `You Won the ${fmtCoins(totalPool)} Prediction Pot!`;
-          winSub.textContent = `Your sealed guess (${fmtCoins(userGuess)}) landed closest to ${fmtCoins(officialIpoPrice)} — payout credited to your wallet.`;
-        } else {
-          winCard.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-center space-y-1';
-          winHead.textContent = `${winner.name} Won the ${fmtCoins(totalPool)} Pot`;
-          winSub.textContent = `Another participant landed closer to ${fmtCoins(officialIpoPrice)}. You also received 10 founder shares!`;
+          document.getElementById('ipoResWinnerHeadline').textContent =
+            `You received ${fmtSharesCount(r.founderShares)} founder share${r.founderShares === 1 ? '' : 's'}`;
+          document.getElementById('ipoResWinnerSub').textContent =
+            'Founder shares count as votes in your company and are locked, so they cannot be sold for Morse Coins.';
+
+          document.getElementById('ipoResYourSummary').innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">IPO Price</span>
+              <span class="font-mono font-bold text-slate-900">${fmtCoins(r.officialPrice)}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Founder Shares</span>
+              <span class="font-mono font-bold text-slate-900">${fmtSharesCount(r.founderShares)}</span>
+            </div>
+            <div class="pt-2 border-t border-slate-200 text-[11px] text-slate-500">
+              From now on the price moves only when real players buy and sell.
+            </div>
+          `;
+
+          wiz.step = 5;
+          renderWizardStep();
+          renderAll();
+        } catch (err) {
+          setWizardError(err.message);
         }
-
-        document.getElementById('ipoResYourSummary').innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-slate-500">Your Sealed Guess</span>
-            <span class="font-mono font-bold text-slate-900">${fmtCoins(userGuess)} <span class="text-slate-400 font-normal">(off by ${fmtCoins(userDiff)})</span></span>
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-slate-500">Your Wager</span>
-            <span class="font-mono font-bold text-slate-900">${fmtCoins(userBet)}</span>
-          </div>
-          <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-            <span>Other Players' Bets</span>
-            <span class="font-semibold text-slate-600">Private &amp; Hidden</span>
-          </div>
-        `;
-
-        wiz.step = 6;
-        renderWizardStep();
-        renderAll();
       }
 
       document.getElementById('wizNextBtn').addEventListener('click', () => {
@@ -2987,15 +2560,14 @@
             return setWizardError('Enter an IPO price vote between ◈ 1 and ◈ 100,000.');
           }
 
+          const sharesRaw = Number(document.getElementById('wizFounderShares').value);
+          if (!Number.isInteger(sharesRaw) || sharesRaw < 1 || sharesRaw > 1000) {
+            return setWizardError('Choose a whole number of founder shares from 1 to 1,000.');
+          }
           wiz.userInitialVote = vote;
-          wiz.rivals = generateLaunchParticipants(vote);
-          document.getElementById('ipoPredictedPrice').value = String(vote);
-          document.getElementById('ipoBetAmount').value = String(Math.min(10, Math.max(5, Math.floor(state.user.coins))));
-          wiz.step = 5;
-          renderWizardStep();
-        } else if (wiz.step === 5) {
+          wiz.founderShares = sharesRaw;
           resolveAndLaunchIPO();
-        } else if (wiz.step === 6) {
+        } else if (wiz.step === 5) {
           closeCreateWizard();
           state.ui.workspaceTab = 'company';
           renderAll();
@@ -3308,7 +2880,7 @@
         state.user = null;
         state.portfolio = {};
         state.companies = createSeedCompanies();
-        state.ui.activeCompanyId = state.companies[0].id;
+        state.ui.activeCompanyId = 'cmp_mex';
         state.ui.workspaceTab = 'trade';
         document.getElementById('walletModal').classList.add('hidden');
         document.getElementById('onboardingModal').classList.remove('hidden');
@@ -3404,13 +2976,6 @@
       });
 
       // Live Simulation Toggle
-      document.getElementById('toggleSimBtn').addEventListener('click', () => {
-        state.ui.liveSim = !state.ui.liveSim;
-        document.getElementById('simLabel').textContent = state.ui.liveSim ? 'Live Feed On' : 'Live Feed Paused';
-        document.getElementById('simDot').className = state.ui.liveSim
-          ? 'w-2 h-2 rounded-full bg-[#00C805] live-dot'
-          : 'w-2 h-2 rounded-full bg-slate-300';
-      });
 
       // Order Ticket Events
       document.getElementById('orderBuyTab').addEventListener('click', () => {
