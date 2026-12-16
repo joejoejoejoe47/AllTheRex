@@ -1324,6 +1324,14 @@ loadFluent(BASE).then(() => render());
 initAds({ state, go });
 // Warm up the player record in the background so Play opens instantly.
 if (currentRoute() !== 'play') loadMe().catch(() => {});
+// Morse Coins are shared with Morse Chess and Morse Exchange: refresh the coin
+// count whenever the player comes back to this tab, so spending elsewhere shows here.
+function refreshCoinsOnReturn() {
+  if (document.visibilityState === 'visible') loadMe().catch(() => {});
+}
+document.addEventListener('visibilitychange', refreshCoinsOnReturn);
+window.addEventListener('focus', refreshCoinsOnReturn);
+window.addEventListener('pageshow', (e) => { if (e.persisted) refreshCoinsOnReturn(); });
 import('./clash.js?v=52').then((m) => {
   window.__ccClashMod = m;
   m.startInbox({ api, state, view, toast, go, ico, artHtml, BASE, esc, sfx, askNickname, ensureMe });
