@@ -78,8 +78,8 @@
     }
     /* OHLC readout: fixed slots so hovering candles never moves the row or the Expand button */
     #ohlcReadout .ohlc-field { display: inline-flex; align-items: baseline; gap: 0.3em; flex: 0 0 auto; }
-    #ohlcReadout .ohlc-val { display: inline-block; min-width: 9ch; text-align: left; font-variant-numeric: tabular-nums; }
-    #ohlcReadout .ohlc-vol { display: inline-block; min-width: 7ch; text-align: left; font-variant-numeric: tabular-nums; }
+    #ohlcReadout .ohlc-val { display: inline-block; width: 8ch; text-align: left; font-variant-numeric: tabular-nums; white-space: pre; }
+    #ohlcReadout .ohlc-vol { display: inline-block; width: 8ch; text-align: left; font-variant-numeric: tabular-nums; white-space: pre; }
     /* Almost-fullscreen expanded candlestick chart mode */
     .chart-expanded {
       position: fixed !important;
@@ -1285,17 +1285,30 @@
 
       // One consistent compact format for the OHLC readout: 2 decimals below 10,000,
       // then K/M/B... with 1 decimal, so every field has a bounded, similar length.
-      function fmtOhlc(num) {
+      // OHLC readout formatter: ALWAYS exactly 7 characters (monospace, tabular),
+      // so hovering any candle never changes a field's width.
+      //   below 10,000: "  10.00", "9,999.99"   K/M/B/T: "  99.1K", " 100.3K", "   1.5M"
+      //   1 decimal in compact form, trailing ".0" dropped, padded on the left with figure spaces.
+      function fmtOhlcFixed(num, isVolume) {
         const val = Number(num || 0);
-        if (!Number.isFinite(val)) return '0.00';
-        const abs = Math.abs(val);
+        const abs = Number.isFinite(val) ? Math.abs(val) : 0;
         const sign = val < 0 ? '-' : '';
-        if (abs < 1e4) return `${sign}${abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        const units = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
-        for (const [d, u] of units) {
-          if (abs >= d) return `${sign}${(abs / d).toFixed(1)}${u}`;
-        }
-        return `${sign}${abs.toFixed(2)}`;
+        let body;
+        const compact = (x, u) => {
+          let t = x.toFixed(1);
+          if (t.endsWith('.0')) t = t.slice(0, -2);
+          if (t.length > 5) t = String(Math.round(x));
+          return t + u;
+        };
+        if (abs < 1e4) {
+          body = isVolume ? String(Math.round(abs)) : abs.toFixed(2);
+        } else if (abs < 1e6) body = compact(abs / 1e3, 'K');
+        else if (abs < 1e9) body = compact(abs / 1e6, 'M');
+        else if (abs < 1e12) body = compact(abs / 1e9, 'B');
+        else body = compact(abs / 1e12, 'T');
+        let out = sign + body;
+        if (out.length > 7) out = out.slice(0, 7);
+        return '\u2007'.repeat(7 - out.length) + out;
       }
 
       function fmtNum(num) {
@@ -1804,11 +1817,11 @@
         }
 
         // Top OHLC Readout
-        document.getElementById('ohlcO').textContent = fmtOhlc(activeCandle.o);
-        document.getElementById('ohlcH').textContent = fmtOhlc(activeCandle.h);
-        document.getElementById('ohlcL').textContent = fmtOhlc(activeCandle.l);
-        document.getElementById('ohlcC').textContent = fmtOhlc(activeCandle.c);
-        document.getElementById('ohlcV').textContent = activeCandle.v;
+        document.getElementById('ohlcO').textContent = fmtOhlcFixed(activeCandle.o, false);
+        document.getElementById('ohlcH').textContent = fmtOhlcFixed(activeCandle.h, false);
+        document.getElementById('ohlcL').textContent = fmtOhlcFixed(activeCandle.l, false);
+        document.getElementById('ohlcC').textContent = fmtOhlcFixed(activeCandle.c, false);
+        document.getElementById('ohlcV').textContent = fmtOhlcFixed(activeCandle.v, true);
 
         if (isChartExpanded) {
           syncExpandedHeader();
