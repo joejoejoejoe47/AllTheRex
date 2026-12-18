@@ -104,14 +104,16 @@
 
   /* Chord sheet */
   .sheet { background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 4px; padding: 26px 26px 34px; }
-  .line { margin: 0 0 22px; padding: 4px 6px; border-radius: 3px; cursor: pointer; }
-  .line.on { background: color-mix(in srgb, var(--hit) 30%, transparent); }
-  .line.instr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-  .line.instr em { font-family: var(--font-ui); font-style: normal; font-size: 14px; color: var(--ink-soft); }
+  .line { margin: 0 0 14px; padding: 6px 10px; border-radius: 3px; cursor: pointer; border-left: 6px solid transparent; }
+  .line:hover { background: color-mix(in srgb, var(--hit) 18%, transparent); }
+  .line.on { background: color-mix(in srgb, var(--hit) 70%, var(--sheet)); border-left-color: var(--chord); }
+  .line.instr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .line.instr em { font-family: var(--font-ui); font-style: normal; font-size: 14px; color: var(--ink-soft); min-width: 5.2ch; }
+  .line.instr em.long { flex-basis: 100%; }
   .w { display: inline-flex; flex-direction: column; margin-right: .32em; vertical-align: bottom; }
   .c { font-family: var(--font-ui); font-weight: 800; font-size: 17px; line-height: 1.3; color: var(--chord); min-height: 1.3em; padding-right: .3em; }
-  .c.hit, .ichord.hit { background: var(--hit); color: var(--ink); border-radius: 3px; }
-  .ichord { font-family: var(--font-ui); font-weight: 800; font-size: 20px; color: var(--chord); padding: 0 4px; }
+  .c.hit, .ichord.hit { background: var(--chord); color: var(--sheet); border-radius: 4px; }
+  .ichord { font-family: var(--font-ui); font-weight: 800; font-size: 28px; line-height: 1.25; color: var(--chord); padding: 0 10px; min-width: 2.4ch; text-align: center; }
   .t { font-size: 20px; line-height: 1.35; }
   .empty { font-family: var(--font-ui); color: var(--ink-soft); padding: 8px 0; }
 
@@ -186,6 +188,7 @@
           <button class="btn" id="up" type="button" aria-label="Transpose up one semitone">+1</button>
         </div>
         <button class="btn" id="spell" type="button" aria-pressed="false">Use flats</button>
+        <button class="btn" id="follow" type="button" aria-pressed="true">Auto-scroll</button>
         <button class="btn" id="dl" type="button">Download .txt</button>
         <button class="btn" id="print" type="button">Print</button>
       </div>
@@ -362,7 +365,11 @@
       el.dataset.li = li;
       el.addEventListener("click", () => seek(line.start));
       if (line.kind === "instrumental") {
-        const lab = document.createElement("em"); lab.textContent = "Instrumental"; el.appendChild(lab);
+        const lab = document.createElement("em");
+        const instr = line.first && data.lyrics.length;
+        lab.textContent = (instr ? "Instrumental " : "") + fmt(line.start);
+        if (instr) lab.className = "long";
+        el.appendChild(lab);
       }
       line.items.forEach(it => {
         if (line.kind === "instrumental") {
@@ -383,7 +390,10 @@
 
   /* ---- playback sync ---- */
   const audio = $("audio");
-  let lastKey = "";
+  let lastKey = "", follow = true;
+  $("follow").addEventListener("click", () => {
+    follow = !follow; $("follow").setAttribute("aria-pressed", String(follow));
+  });
   function chordIndexAt(t) {
     const cs = data.chords; let lo = 0, hi = cs.length - 1, ans = 0;
     while (lo <= hi) { const mid = (lo + hi) >> 1; if (cs[mid].start <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
@@ -408,7 +418,7 @@
         const marks = [...document.querySelectorAll(`.line[data-li="${li}"] [data-t]`)].filter(m => +m.dataset.t <= t + 0.05);
         const m = marks[marks.length - 1]; if (m) m.classList.add("hit");
         const line = document.querySelector(`.line[data-li="${li}"]`);
-        if (line && !audio.paused) {
+        if (line && follow && !audio.paused) {
           const r = line.getBoundingClientRect();
           if (r.top < 200 || r.bottom > innerHeight - 40) line.scrollIntoView({ block: "center", behavior: "smooth" });
         }

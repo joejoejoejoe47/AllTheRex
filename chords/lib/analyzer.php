@@ -402,15 +402,19 @@ final class ChordAnalyzer
             foreach ($chords as $c) if ($c['start'] <= $t && $t < $c['end']) return $c['chord'];
             return $chords ? $chords[count($chords) - 1]['chord'] : null;
         };
+        // A stretch with no singing becomes rows of up to four chords. Short rows give the page
+        // something to highlight as the song plays, so a song with no lyrics is still followable.
         $instrumental = static function (float $t0, float $t1) use ($chords, &$sheet): void {
             $items = [];
             foreach ($chords as $c) {
                 if ($c['end'] > $t0 && $c['start'] < $t1 && $c['chord'] !== 'N') {
-                    $items[] = ['chord' => $c['chord'], 'text' => '', 'start' => max($c['start'], $t0)];
+                    $items[] = ['chord' => $c['chord'], 'text' => '', 'start' => round(max($c['start'], $t0), 3),
+                                'end' => round(min($c['end'], $t1), 3)];
                 }
             }
-            if ($items) {
-                $sheet[] = ['start' => round($t0, 3), 'end' => round($t1, 3), 'kind' => 'instrumental', 'items' => $items];
+            foreach (array_chunk($items, 4) as $i => $row) {
+                $sheet[] = ['start' => $row[0]['start'], 'end' => $row[count($row) - 1]['end'],
+                            'kind' => 'instrumental', 'first' => $i === 0, 'items' => $row];
             }
         };
 

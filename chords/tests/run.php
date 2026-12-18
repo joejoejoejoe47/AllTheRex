@@ -91,5 +91,14 @@ check('intro becomes an instrumental line', $sheet[0]['kind'] === 'instrumental'
 $got = array_map(fn($i) => $i['chord'], $sheet[1]['items']);
 check('lyric line opens with the sounding chord, then marks changes', $got === ['Am', null, 'F', null, 'G'], json_encode($got));
 
+echo "Songs with no lyrics get short rows to follow\n";
+$ten = [];
+foreach (range(0, 9) as $i) $ten[] = ['start' => $i * 2.4, 'end' => ($i + 1) * 2.4, 'chord' => ['C', 'Am', 'F', 'G'][$i % 4]];
+$rows = ChordAnalyzer::buildSheet($ten, []);
+check('10 chords make rows of 4, 4 and 2', array_map(fn($r) => count($r['items']), $rows) === [4, 4, 2], json_encode(array_map(fn($r) => count($r['items']), $rows)));
+check('only the first row of a stretch is marked first', array_column($rows, 'first') === [true, false, false]);
+check('each row runs from its first chord to its last', abs($rows[1]['start'] - 9.6) < 0.01 && abs($rows[1]['end'] - 19.2) < 0.01, "{$rows[1]['start']}-{$rows[1]['end']}");
+check('rows are contiguous so one row is always highlighted', abs($rows[0]['end'] - $rows[1]['start']) < 0.01 && abs($rows[1]['end'] - $rows[2]['start']) < 0.01);
+
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);
