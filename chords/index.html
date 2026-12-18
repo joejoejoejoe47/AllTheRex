@@ -81,7 +81,18 @@
   .meta b { color: var(--ink); font-weight: 600; }
 
   .player { position: sticky; top: 0; z-index: 5; background: var(--paper); padding: 10px 0 12px; border-bottom: 1.5px solid var(--ink); }
-  .player audio { width: 100%; height: 40px; }
+  .transport { display: flex; align-items: center; gap: 14px 18px; flex-wrap: wrap; }
+  .play { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px 0 16px; border: 0; border-radius: 26px; cursor: pointer;
+    font: 800 18px var(--font-ui); color: var(--paper); background: var(--ink); }
+  .play svg { width: 22px; height: 22px; fill: currentColor; }
+  .play:hover { background: var(--chord); }
+  .play:focus-visible, .scrub input:focus-visible, .speed select:focus-visible { outline: 3px solid var(--chord); outline-offset: 3px; }
+  .scrub { flex: 1 1 160px; display: flex; align-items: center; gap: 12px; min-width: 0; font-family: var(--font-ui); font-size: 15px; }
+  .scrub input { flex: 1; min-width: 0; height: 28px; accent-color: var(--chord); cursor: pointer; }
+  .scrub span { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+  .speed { font-family: var(--font-ui); font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+  .speed select { font: inherit; color: var(--ink); background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 4px; padding: 6px 8px; min-height: 38px; }
+  #playNote { margin: 10px 0 0; }
   .now { display: flex; align-items: baseline; gap: 22px; font-family: var(--font-ui); margin-top: 8px; }
   .now .cur { font-weight: 800; font-size: clamp(44px, 9vw, 72px); line-height: 1; color: var(--chord); min-width: 2.2ch; letter-spacing: -.02em; }
   .now .next { font-size: 20px; color: var(--ink-soft); }
@@ -123,6 +134,14 @@
     body { font-size: 17px; }
     .sheet { padding: 18px 14px 24px; }
     .drop { padding: 26px 18px; }
+    .transport { flex-wrap: nowrap; gap: 10px; }
+    .play { padding: 0 16px 0 12px; font-size: 16px; min-height: 46px; }
+    .scrub { gap: 8px; font-size: 13px; }
+    .now { margin-top: 2px; }
+    .line { padding: 6px 6px; }
+    .line.instr { gap: 4px 2px; }
+    .ichord { font-size: 24px; padding: 0 8px; }
+    .line.instr em { min-width: 4.4ch; }
   }
   @media print {
     .player, .tools, .timeline, header.site, .legend, .noprint { display: none !important; }
@@ -174,7 +193,15 @@
       </div>
 
       <div class="player">
-        <audio id="audio" controls preload="metadata"></audio>
+        <audio id="audio" preload="auto"></audio>
+        <div class="transport">
+          <button class="play" id="play" type="button"></button>
+          <div class="scrub">
+            <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Position in the song">
+            <span id="clock">0:00 / 0:00</span>
+          </div>
+        </div>
+        <p class="notice" id="playNote" role="alert" hidden></p>
         <div class="now" aria-live="off">
           <div class="cur" id="curChord">–</div>
           <div class="next">Next <b id="nextChord">–</b></div>
@@ -188,6 +215,12 @@
           <button class="btn" id="up" type="button" aria-label="Transpose up one semitone">+1</button>
         </div>
         <button class="btn" id="spell" type="button" aria-pressed="false">Use flats</button>
+        <label class="speed">Speed
+          <select id="speed" aria-label="Playback speed">
+            <option value="0.5">0.5×</option><option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option><option value="1.25">1.25×</option>
+          </select>
+        </label>
         <button class="btn" id="follow" type="button" aria-pressed="true">Auto-scroll</button>
         <button class="btn" id="dl" type="button">Download .txt</button>
         <button class="btn" id="print" type="button">Print</button>
@@ -326,7 +359,10 @@
     $("rKey").textContent = r.key.name;
     $("rTempo").textContent = `${Math.round(r.tempo)} BPM`;
     $("rLen").textContent = fmt(r.duration);
-    $("audio").src = objectUrl;
+    showPlayNote("");
+    audio.src = objectUrl;
+    audio.playbackRate = parseFloat($("speed").value) || 1;
+    paintPlay(); paintClock();
     $("spell").setAttribute("aria-pressed", String(flats));
     $("spell").textContent = flats ? "Use sharps" : "Use flats";
     const note = $("lyricNote");
@@ -428,7 +464,52 @@
   }
   audio.addEventListener("play", () => { if (!raf) raf = requestAnimationFrame(tick); });
   ["pause", "seeked", "timeupdate", "loadedmetadata"].forEach(e => audio.addEventListener(e, () => { if (audio.paused) tick(); }));
-  function seek(t) { audio.currentTime = Math.max(0, t - 0.05); audio.play().catch(() => {}); }
+  function seek(t) { audio.currentTime = Math.max(0, t - 0.05); startPlayback(); }
+
+  /* ---- transport: play button, position slider, speed ---- */
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z"/></svg>';
+  const playBtn = $("play"), scrub = $("scrub"), playNote = $("playNote");
+  let scrubbing = false;
+  const length = () => (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : (data ? data.duration : 0);
+
+  function showPlayNote(msg) { playNote.textContent = msg; playNote.hidden = !msg; }
+  function paintPlay() {
+    const playing = !audio.paused && !audio.ended;
+    playBtn.innerHTML = (playing ? ICON_PAUSE : ICON_PLAY) + (playing ? "Pause" : "Play song");
+    playBtn.setAttribute("aria-label", playing ? "Pause" : "Play the song");
+  }
+  function paintClock() {
+    const len = length(), t = audio.currentTime || 0;
+    $("clock").textContent = `${fmt(t)} / ${fmt(len)}`;
+    if (!scrubbing && len) scrub.value = String(Math.round(t / len * 1000));
+  }
+  function startPlayback() {
+    showPlayNote("");
+    const p = audio.play();
+    if (p && p.catch) p.catch(err => {
+      if (err && err.name === "NotAllowedError") showPlayNote("Your browser blocked playback. Press Play song to start it.");
+      else showPlayNote("Your browser can't play this file. The chords are still shown, and you can play the song in another app while you follow along.");
+    });
+  }
+  playBtn.addEventListener("click", () => { audio.paused || audio.ended ? startPlayback() : audio.pause(); });
+  scrub.addEventListener("input", () => {
+    scrubbing = true;
+    const len = length(); if (len) audio.currentTime = scrub.value / 1000 * len;
+  });
+  scrub.addEventListener("change", () => { scrubbing = false; paintClock(); });
+  $("speed").addEventListener("change", () => { audio.playbackRate = parseFloat($("speed").value) || 1; });
+  ["play", "pause", "ended"].forEach(e => audio.addEventListener(e, paintPlay));
+  ["timeupdate", "loadedmetadata", "durationchange", "seeked"].forEach(e => audio.addEventListener(e, paintClock));
+  audio.addEventListener("error", () => {
+    showPlayNote("Your browser can't play this file. The chords are still shown, and you can play the song in another app while you follow along.");
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.code !== "Space" || !data || ev.target.closest("input, select, button, textarea, audio")) return;
+    ev.preventDefault();
+    audio.paused ? startPlayback() : audio.pause();
+  });
+  paintPlay();
 
   /* ---- tools ---- */
   $("up").addEventListener("click", () => { shift = (shift + 1) % 12; if (shift > 6) shift -= 12; draw(); tick(); });
