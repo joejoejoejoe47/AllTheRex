@@ -42,6 +42,7 @@ $apps = [
     ['goblin/',          'Visual Node & Screen Builder','🧩', 'Tool',    240],
     ['gh/',              'Smooth Audio Narrator',     '🎙️', 'Tool',      155],
     ['dg/',              'Base64 Image Display',      '🔡', 'Tool',      220],
+    ['chords/',          'Chord Finder',              '🎸', 'Music',     25],
 ];
 // Only list apps that exist on this server.
 $apps = array_values(array_filter($apps, function ($a) {

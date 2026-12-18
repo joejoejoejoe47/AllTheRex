@@ -46,3 +46,7 @@ fix a wrong image from the title's page ("Wrong or missing image?").
 Deezer, books via Open Library. Picking a result adds it with year, creator and cover; titles already in the catalog
 are flagged "Already added". Manual entry remains as a fallback. Code: `lib/lookup.php`, `search_external.php`,
 `add_external.php`, `assets/add.js`.
+
+## Chord Finder
+
+`chords/` is a separate tool: upload an MP3 and get its chords, key and tempo (and lyrics if a transcription key is configured). It needs ffmpeg on the server. Setup and details in `chords/README.md`.

@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chord Finder · All The Rex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #e8edf1;
+    --sheet: #f6f8fa;
+    --ink: #121c2e;
+    --ink-soft: #4b586b;
+    --rule: #b9c3cf;
+    --chord: #1d46d8;
+    --hit: #f2e04a;
+    --warn: #8f2d1f;
+    --font-ui: "Bricolage Grotesque", system-ui, sans-serif;
+    --font-text: "Source Serif 4", Georgia, serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0e1522;
+      --sheet: #151e2e;
+      --ink: #e8edf4;
+      --ink-soft: #9aa8bc;
+      --rule: #2c3a52;
+      --chord: #8fb0ff;
+      --hit: #5b5214;
+      --warn: #ff9b8a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--font-text); font-size: 18px; line-height: 1.6;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px 120px; }
+  header.site { padding: 28px 0 8px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header.site a { font-family: var(--font-ui); font-weight: 800; font-size: 15px; color: var(--ink); text-decoration: none; letter-spacing: .01em; }
+  header.site span { font-family: var(--font-ui); font-size: 15px; color: var(--ink-soft); }
+  h1 { font-family: var(--font-ui); font-weight: 800; font-size: clamp(34px, 6vw, 58px); line-height: 1.02; letter-spacing: -.02em; margin: 36px 0 12px; max-width: 14ch; }
+  p.lede { font-size: 20px; max-width: 46ch; color: var(--ink-soft); margin: 0 0 32px; }
+
+  /* Upload area drawn as a five-line staff */
+  .drop {
+    position: relative; display: block; width: 100%; text-align: left; cursor: pointer;
+    background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 4px;
+    padding: 34px 28px; font: inherit; color: inherit;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 17px, var(--rule) 17px 18px);
+    background-size: 100% 90px; background-position: 0 44px; background-repeat: no-repeat;
+  }
+  .drop:hover, .drop.over { background-color: color-mix(in srgb, var(--hit) 35%, var(--sheet)); }
+  .drop:focus-visible { outline: 3px solid var(--chord); outline-offset: 3px; }
+  .drop strong { display: block; font-family: var(--font-ui); font-weight: 800; font-size: 26px; background: var(--sheet); padding: 0 10px; margin: 0 0 0 -10px; width: fit-content; }
+  .drop small { display: block; margin-top: 74px; font-family: var(--font-ui); font-size: 15px; color: var(--ink-soft); }
+  .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+  .options { display: flex; gap: 24px; flex-wrap: wrap; margin: 18px 0 0; font-family: var(--font-ui); font-size: 15px; }
+  .options label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .options input { accent-color: var(--chord); width: 18px; height: 18px; }
+
+  .notice { font-family: var(--font-ui); font-size: 15px; margin: 18px 0 0; padding: 12px 14px; border-left: 4px solid var(--warn); background: var(--sheet); }
+  .notice[hidden] { display: none; }
+
+  /* Progress */
+  .progress { margin-top: 40px; font-family: var(--font-ui); }
+  .progress[hidden], #result[hidden], #intro[hidden], .options label[hidden] { display: none; }
+  .progress .name { font-weight: 800; font-size: 22px; overflow-wrap: anywhere; }
+  .bar { height: 6px; background: var(--rule); margin: 14px 0 10px; border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--chord); transition: width .5s ease; }
+  .progress .stage { color: var(--ink-soft); font-size: 15px; }
+
+  /* Result */
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; margin: 30px 0 18px; font-family: var(--font-ui); }
+  .meta h2 { font-size: 26px; font-weight: 800; margin: 0; flex-basis: 100%; overflow-wrap: anywhere; line-height: 1.15; }
+  .meta div { font-size: 15px; color: var(--ink-soft); }
+  .meta b { color: var(--ink); font-weight: 600; }
+
+  .player { position: sticky; top: 0; z-index: 5; background: var(--paper); padding: 10px 0 12px; border-bottom: 1.5px solid var(--ink); }
+  .player audio { width: 100%; height: 40px; }
+  .now { display: flex; align-items: baseline; gap: 22px; font-family: var(--font-ui); margin-top: 8px; }
+  .now .cur { font-weight: 800; font-size: clamp(44px, 9vw, 72px); line-height: 1; color: var(--chord); min-width: 2.2ch; letter-spacing: -.02em; }
+  .now .next { font-size: 20px; color: var(--ink-soft); }
+  .now .next b { color: var(--ink); font-weight: 600; }
+
+  .tools { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 18px 0; font-family: var(--font-ui); font-size: 15px; }
+  .tools .grp { display: inline-flex; align-items: center; gap: 6px; }
+  button.btn { font: inherit; font-family: var(--font-ui); font-size: 15px; font-weight: 600; color: var(--ink); background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 4px; padding: 7px 13px; cursor: pointer; min-height: 38px; }
+  button.btn:hover { background: color-mix(in srgb, var(--hit) 45%, var(--sheet)); }
+  button.btn:focus-visible { outline: 3px solid var(--chord); outline-offset: 2px; }
+  button.btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .tools output { min-width: 3ch; text-align: center; font-weight: 600; }
+
+  /* Timeline */
+  .timeline { display: flex; height: 44px; border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; background: var(--sheet); margin: 6px 0 26px; }
+  .timeline button { all: unset; box-sizing: border-box; cursor: pointer; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-family: var(--font-ui); font-weight: 600; font-size: 13px; color: var(--ink); border-right: 1px solid var(--rule); overflow: hidden; white-space: nowrap; }
+  .timeline button:hover { background: color-mix(in srgb, var(--hit) 55%, var(--sheet)); }
+  .timeline button.on { background: var(--hit); }
+  .timeline button:focus-visible { outline: 3px solid var(--chord); outline-offset: -3px; }
+
+  /* Chord sheet */
+  .sheet { background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 4px; padding: 26px 26px 34px; }
+  .line { margin: 0 0 22px; padding: 4px 6px; border-radius: 3px; cursor: pointer; }
+  .line.on { background: color-mix(in srgb, var(--hit) 30%, transparent); }
+  .line.instr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+  .line.instr em { font-family: var(--font-ui); font-style: normal; font-size: 14px; color: var(--ink-soft); }
+  .w { display: inline-flex; flex-direction: column; margin-right: .32em; vertical-align: bottom; }
+  .c { font-family: var(--font-ui); font-weight: 800; font-size: 17px; line-height: 1.3; color: var(--chord); min-height: 1.3em; padding-right: .3em; }
+  .c.hit, .ichord.hit { background: var(--hit); color: var(--ink); border-radius: 3px; }
+  .ichord { font-family: var(--font-ui); font-weight: 800; font-size: 20px; color: var(--chord); padding: 0 4px; }
+  .t { font-size: 20px; line-height: 1.35; }
+  .empty { font-family: var(--font-ui); color: var(--ink-soft); padding: 8px 0; }
+
+  .legend { font-family: var(--font-ui); font-size: 14px; color: var(--ink-soft); margin-top: 18px; }
+
+  @media (max-width: 560px) {
+    body { font-size: 17px; }
+    .sheet { padding: 18px 14px 24px; }
+    .drop { padding: 26px 18px; }
+  }
+  @media print {
+    .player, .tools, .timeline, header.site, .legend, .noprint { display: none !important; }
+    body { background: #fff; color: #000; }
+    .sheet { border: 0; padding: 0; background: #fff; }
+    .line.on { background: none; }
+    .c, .ichord { color: #000; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site">
+    <a href="/">All The Rex</a><span>Chord Finder</span>
+  </header>
+
+  <main>
+    <section id="intro">
+      <h1>Drop in a song, get the chords.</h1>
+      <p class="lede">Upload an MP3. The Chord Finder listens for the chords, works out the key and tempo, and writes out the lyrics with each chord over the word where it changes.</p>
+
+      <label class="drop" id="drop">
+        <strong>Choose an MP3 or drop one here</strong>
+        <small id="dropHint">MP3, WAV, M4A, FLAC or OGG. Your file is deleted as soon as it has been analyzed.</small>
+        <input type="file" id="file" accept=".mp3,.wav,.m4a,.flac,.ogg,audio/*">
+      </label>
+
+      <div class="options">
+        <label id="lyricsLabel" hidden><input type="checkbox" id="optLyrics" checked> <span id="lyricsText">Transcribe lyrics</span></label>
+        <label><input type="checkbox" id="optSimple"> Major and minor chords only</label>
+      </div>
+      <p class="notice" id="error" role="alert" hidden></p>
+    </section>
+
+    <section class="progress" id="progress" hidden aria-live="polite">
+      <div class="name" id="pName"></div>
+      <div class="bar"><i id="pBar"></i></div>
+      <div class="stage" id="pStage">Uploading</div>
+    </section>
+
+    <section id="result" hidden>
+      <div class="meta">
+        <h2 id="rTitle"></h2>
+        <div>Key <b id="rKey"></b></div>
+        <div>Tempo <b id="rTempo"></b></div>
+        <div>Length <b id="rLen"></b></div>
+        <button class="btn noprint" id="again" type="button">Analyze another song</button>
+      </div>
+
+      <div class="player">
+        <audio id="audio" controls preload="metadata"></audio>
+        <div class="now" aria-live="off">
+          <div class="cur" id="curChord">–</div>
+          <div class="next">Next <b id="nextChord">–</b></div>
+        </div>
+      </div>
+
+      <div class="tools">
+        <div class="grp" role="group" aria-label="Transpose">
+          <button class="btn" id="down" type="button" aria-label="Transpose down one semitone">−1</button>
+          <output id="shiftOut" aria-live="polite">0</output>
+          <button class="btn" id="up" type="button" aria-label="Transpose up one semitone">+1</button>
+        </div>
+        <button class="btn" id="spell" type="button" aria-pressed="false">Use flats</button>
+        <button class="btn" id="dl" type="button">Download .txt</button>
+        <button class="btn" id="print" type="button">Print</button>
+      </div>
+
+      <div class="timeline" id="timeline" role="group" aria-label="Chord timeline"></div>
+
+      <p class="notice" id="lyricNote" hidden></p>
+      <div class="sheet" id="sheet"></div>
+      <p class="legend">Chords come from audio analysis and can miss passing chords, inversions and heavy distortion. Select any line or chord to jump to it in the song.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const FLAT  = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+  let data = null, shift = 0, flats = false, fileName = "", objectUrl = null, raf = null;
+
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+  function transpose(chord) {
+    if (!chord || chord === "N") return chord || "–";
+    const m = chord.match(/^([A-G][#b]?)(.*)$/);
+    if (!m) return chord;
+    let i = SHARP.indexOf(m[1]); if (i < 0) i = FLAT.indexOf(m[1]);
+    if (i < 0) return chord;
+    const n = (i + shift + 120) % 12;
+    return (flats ? FLAT : SHARP)[n] + m[2];
+  }
+
+  /* ---- upload ---- */
+  const drop = $("drop"), fileInput = $("file");
+  ["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", ev => { if (ev.dataTransfer.files[0]) start(ev.dataTransfer.files[0]); });
+  fileInput.addEventListener("change", () => { if (fileInput.files[0]) start(fileInput.files[0]); });
+
+  function showError(msg) {
+    const e = $("error"); e.textContent = msg; e.hidden = !msg;
+  }
+
+  let MAX_MB = 25;
+
+  async function loadConfig() {
+    try {
+      const res = await fetch("api.php?action=config", { cache: "no-store" });
+      const cfg = await res.json();
+      MAX_MB = cfg.max_mb || MAX_MB;
+      $("dropHint").textContent = `MP3, WAV, M4A, FLAC or OGG, up to ${MAX_MB} MB. Your file is deleted as soon as it has been analyzed.`;
+      if (cfg.lyrics) {
+        $("lyricsLabel").hidden = false;
+        $("lyricsText").textContent = cfg.lyrics_host
+          ? `Transcribe lyrics (sends the audio to ${cfg.lyrics_host})` : "Transcribe lyrics";
+      } else {
+        $("optLyrics").checked = false;
+      }
+      if (!cfg.ffmpeg) showError("Audio decoding is not set up on this server yet, so uploads will fail until ffmpeg is installed.");
+    } catch (e) { /* the upload call reports any real problem */ }
+  }
+
+  async function readJson(res) {
+    try { return await res.json(); } catch (e) { return {}; }
+  }
+
+  async function start(file) {
+    showError("");
+    const ok = /\.(mp3|wav|m4a|flac|ogg)$/i.test(file.name);
+    if (!ok) return showError("Upload an MP3, WAV, M4A, FLAC or OGG file.");
+    if (file.size > MAX_MB * 1024 * 1024) return showError(`That file is over ${MAX_MB} MB. Upload a smaller file.`);
+
+    fileName = file.name;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(file);          // play locally; no second upload
+
+    $("intro").hidden = true; $("progress").hidden = false;
+    $("pName").textContent = file.name; $("pBar").style.width = "2%"; $("pStage").textContent = "Uploading";
+
+    try {
+      const up = new FormData();
+      up.append("file", file);
+      const upRes = await fetch("api.php?action=upload", { method: "POST", body: up });
+      const upJson = await readJson(upRes);
+      if (!upRes.ok || !upJson.job_id) throw new Error(upJson.error || "The upload failed. Try again.");
+      run(upJson.job_id);
+    } catch (err) { fail(err.message); }
+  }
+
+  function fail(msg) {
+    $("progress").hidden = true; $("intro").hidden = false; fileInput.value = ""; showError(msg);
+  }
+
+  // `run` does the work and answers when finished; meanwhile we poll `status` for progress.
+  // If the run request drops (a proxy timeout, say), polling still picks up the result.
+  function run(id) {
+    let settled = false, lastProgress = -1, lastChange = Date.now();
+    const settle = (job) => {
+      if (settled) return true;
+      if (job.status === "done") { settled = true; render(job.result); return true; }
+      if (job.status === "error" || (job.error && !job.status)) { settled = true; fail(job.error || "The analysis failed."); return true; }
+      return false;
+    };
+
+    const body = new FormData();
+    body.append("job_id", id);
+    body.append("lyrics", $("optLyrics").checked ? "1" : "0");
+    body.append("simple", $("optSimple").checked ? "1" : "0");
+    fetch("api.php?action=run", { method: "POST", body }).then(readJson).then(settle).catch(() => {});
+
+    const tickPoll = async () => {
+      if (settled) return;
+      try {
+        const res = await fetch(`api.php?action=status&job=${id}`, { cache: "no-store" });
+        const job = await readJson(res);
+        if (!res.ok) { settled = true; return fail(job.error || "Lost track of the analysis. Upload the file again."); }
+        if (settle(job)) return;
+        if (job.progress !== lastProgress) { lastProgress = job.progress; lastChange = Date.now(); }
+        else if (job.status === "running" && Date.now() - lastChange > 150000) {
+          settled = true; return fail("The analysis timed out. Try a shorter file.");
+        }
+        $("pBar").style.width = `${Math.max(4, Math.round((job.progress || 0) * 100))}%`;
+        $("pStage").textContent = job.stage || "Working";
+      } catch (e) { /* try again next second */ }
+      setTimeout(tickPoll, 1000);
+    };
+    setTimeout(tickPoll, 700);
+  }
+
+  /* ---- render ---- */
+  function render(r) {
+    data = r; shift = 0; flats = !!r.flats;
+    $("progress").hidden = true; $("result").hidden = false;
+    $("rTitle").textContent = fileName.replace(/\.[^.]+$/, "");
+    $("rKey").textContent = r.key.name;
+    $("rTempo").textContent = `${Math.round(r.tempo)} BPM`;
+    $("rLen").textContent = fmt(r.duration);
+    $("audio").src = objectUrl;
+    $("spell").setAttribute("aria-pressed", String(flats));
+    $("spell").textContent = flats ? "Use sharps" : "Use flats";
+    const note = $("lyricNote");
+    if (r.lyrics_error) { note.textContent = r.lyrics_error + " The chords are still shown below."; note.hidden = false; }
+    else if (!r.lyrics.length && $("optLyrics").checked) { note.textContent = "No sung words were detected, so this is chords only."; note.hidden = false; }
+    else note.hidden = true;
+    draw();
+    window.scrollTo({ top: 0 });
+    tick();
+  }
+
+  function draw() {
+    $("shiftOut").textContent = shift > 0 ? `+${shift}` : String(shift);
+
+    // timeline: block width is proportional to how long each chord lasts
+    const tl = $("timeline"); tl.textContent = "";
+    data.chords.forEach((c, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.i = i;
+      b.style.width = `${((c.end - c.start) / data.duration) * 100}%`;
+      b.textContent = c.chord === "N" ? "" : transpose(c.chord);
+      b.title = `${transpose(c.chord)} at ${fmt(c.start)}`;
+      b.addEventListener("click", () => seek(c.start));
+      tl.appendChild(b);
+    });
+
+    // sheet
+    const sh = $("sheet"); sh.textContent = "";
+    if (!data.sheet.length) {
+      const p = document.createElement("p"); p.className = "empty";
+      p.textContent = "No chords were found in this file."; sh.appendChild(p);
+    }
+    data.sheet.forEach((line, li) => {
+      const el = document.createElement("div");
+      el.className = "line" + (line.kind === "instrumental" ? " instr" : "");
+      el.dataset.li = li;
+      el.addEventListener("click", () => seek(line.start));
+      if (line.kind === "instrumental") {
+        const lab = document.createElement("em"); lab.textContent = "Instrumental"; el.appendChild(lab);
+      }
+      line.items.forEach(it => {
+        if (line.kind === "instrumental") {
+          const s = document.createElement("span"); s.className = "ichord";
+          s.dataset.t = it.start; s.textContent = transpose(it.chord); el.appendChild(s);
+        } else {
+          const w = document.createElement("span"); w.className = "w";
+          const c = document.createElement("span"); c.className = "c";
+          if (it.chord) { c.textContent = transpose(it.chord); c.dataset.t = it.start; }
+          const t = document.createElement("span"); t.className = "t"; t.textContent = it.text;
+          w.append(c, t); el.appendChild(w);
+        }
+      });
+      sh.appendChild(el);
+    });
+    lastKey = "";
+  }
+
+  /* ---- playback sync ---- */
+  const audio = $("audio");
+  let lastKey = "";
+  function chordIndexAt(t) {
+    const cs = data.chords; let lo = 0, hi = cs.length - 1, ans = 0;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (cs[mid].start <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+    return ans;
+  }
+  function tick() {
+    if (!data) return;
+    const t = audio.currentTime || 0;
+    const ci = chordIndexAt(t);
+    const cur = data.chords[ci], next = data.chords[ci + 1];
+    let li = -1;
+    for (let i = 0; i < data.sheet.length; i++) { if (data.sheet[i].start <= t + 0.05) li = i; else break; }
+    const key = `${ci}|${li}`;
+    if (key !== lastKey) {
+      lastKey = key;
+      $("curChord").textContent = cur ? transpose(cur.chord) : "–";
+      $("nextChord").textContent = next ? transpose(next.chord) : "–";
+      document.querySelectorAll("#timeline button").forEach((b, i) => b.classList.toggle("on", i === ci));
+      document.querySelectorAll(".line").forEach(l => l.classList.toggle("on", +l.dataset.li === li));
+      document.querySelectorAll(".hit").forEach(h => h.classList.remove("hit"));
+      if (li >= 0) {
+        const marks = [...document.querySelectorAll(`.line[data-li="${li}"] [data-t]`)].filter(m => +m.dataset.t <= t + 0.05);
+        const m = marks[marks.length - 1]; if (m) m.classList.add("hit");
+        const line = document.querySelector(`.line[data-li="${li}"]`);
+        if (line && !audio.paused) {
+          const r = line.getBoundingClientRect();
+          if (r.top < 200 || r.bottom > innerHeight - 40) line.scrollIntoView({ block: "center", behavior: "smooth" });
+        }
+      }
+    }
+    raf = audio.paused ? null : requestAnimationFrame(tick);
+  }
+  audio.addEventListener("play", () => { if (!raf) raf = requestAnimationFrame(tick); });
+  ["pause", "seeked", "timeupdate", "loadedmetadata"].forEach(e => audio.addEventListener(e, () => { if (audio.paused) tick(); }));
+  function seek(t) { audio.currentTime = Math.max(0, t - 0.05); audio.play().catch(() => {}); }
+
+  /* ---- tools ---- */
+  $("up").addEventListener("click", () => { shift = (shift + 1) % 12; if (shift > 6) shift -= 12; draw(); tick(); });
+  $("down").addEventListener("click", () => { shift = (shift - 1) % 12; if (shift < -6) shift += 12; draw(); tick(); });
+  $("spell").addEventListener("click", () => {
+    flats = !flats;
+    $("spell").setAttribute("aria-pressed", String(flats));
+    $("spell").textContent = flats ? "Use sharps" : "Use flats";
+    draw(); tick();
+  });
+  $("print").addEventListener("click", () => window.print());
+  $("again").addEventListener("click", () => {
+    audio.pause(); data = null; fileInput.value = "";
+    $("result").hidden = true; $("intro").hidden = false; showError("");
+  });
+
+  $("dl").addEventListener("click", () => {
+    const out = [`${$("rTitle").textContent}`, `Key: ${data.key.name}   Tempo: ${Math.round(data.tempo)} BPM`, ""];
+    data.sheet.forEach(line => {
+      if (line.kind === "instrumental") {
+        out.push("[Instrumental]  " + line.items.map(i => transpose(i.chord)).join("  "), "");
+        return;
+      }
+      let chordLine = "", textLine = "";
+      line.items.forEach(it => {
+        const ch = it.chord ? transpose(it.chord) : "";
+        const width = Math.max(it.text.length, ch.length) + 1;
+        chordLine = chordLine.padEnd(textLine.length) + ch;
+        textLine += it.text.padEnd(width);
+        chordLine = chordLine.padEnd(textLine.length);
+      });
+      out.push(chordLine.trimEnd(), textLine.trimEnd(), "");
+    });
+    const blob = new Blob([out.join("\n")], { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = ($("rTitle").textContent || "chords") + " chords.txt";
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  loadConfig();
+})();
+</script>
+</body>
+</html>

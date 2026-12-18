@@ -4,3 +4,6 @@ config.php
 # macOS resource-fork junk
 ._*
 .DS_Store
+
+# Chord Finder: optional local settings (lyrics API key etc.)
+chords/config.php
