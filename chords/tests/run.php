@@ -43,6 +43,41 @@ function synth(array $prog, int $sr, float $bpm, int $bars, float $cents = 0.0, 
     return $pcm;
 }
 
+
+/**
+ * A band-like song: bass on every beat, strummed chords, a wandering melody, kick/snare/hi-hat.
+ * $chords = list of [name, root pitch class, intervals]; each lasts $beatsEach beats. Deterministic.
+ */
+function band(array $chords, int $sr, float $bpm, int $beatsEach, int $seed = 5): string {
+    mt_srand($seed);
+    $beat = 60.0 / $bpm; $len = (int)($sr * $beat * $beatsEach * count($chords)); $buf = array_fill(0, $len, 0.0);
+    $tone = function (float $f, float $t0, float $dur, float $amp, float $decay) use (&$buf, $sr, $len): void {
+        $i0 = (int)($t0 * $sr); $n = min((int)($dur * $sr), $len - $i0);
+        for ($h = 1; $h <= 6 && $f * $h < 3800; $h++) {
+            $w = 2 * M_PI * $f * $h / $sr; $ph = mt_rand() / mt_getrandmax() * 6.28;
+            for ($i = 0; $i < $n; $i++) $buf[$i0 + $i] += $amp * sin($w * $i + $ph) / $h * exp(-$decay * $i / $sr) * min(1.0, $i / 40);
+        }
+    };
+    $midi = fn(int $m): float => 440.0 * 2 ** (($m - 69) / 12);
+    foreach ($chords as $c => [$name, $root, $iv]) {
+        $t0 = $c * $beatsEach * $beat;
+        for ($b = 0; $b < $beatsEach; $b++) $tone($midi(36 + $root), $beat * 0.9, 0, 0, 0) ?: $tone($midi(36 + $root), $t0 + $b * $beat, $beat * 0.9, 0.7, 2.5);
+        foreach ($iv as $k => $semi) $tone($midi(55 + (($root + $semi - 55) % 12 + 12) % 12 + ($k % 2) * 12), $t0 + $k * 0.012, $beat * $beatsEach, 0.35, 2.5);
+        for ($b = 0; $b < $beatsEach; $b++) if (mt_rand(0, 3)) $tone($midi(72 + ($root + [0, 2, 4, 7][mt_rand(0, 3)]) % 12), $t0 + $b * $beat + 0.03, $beat * 0.7, 0.25, 2.0);
+    }
+    for ($b = 0; $b < $beatsEach * count($chords); $b++) {                 // drums
+        $i0 = (int)($b * $beat * $sr);
+        for ($i = 0; $i < (int)(0.12 * $sr) && $i0 + $i < $len; $i++) {
+            $x = $i / $sr;
+            $buf[$i0 + $i] += $b % 2 === 0 ? 0.9 * sin(2 * M_PI * (50 + 80 * exp(-30 * $x)) * $x) * exp(-25 * $x)
+                                           : 0.5 * (mt_rand() / mt_getrandmax() * 2 - 1) * exp(-28 * $x);
+        }
+    }
+    $max = max(array_map('abs', $buf)) * 1.05; $ints = [];
+    foreach ($buf as $v) $ints[] = (int)round($v / $max * 32767 * 0.9);
+    return pack('s*', ...$ints);
+}
+
 $sr = ChordAnalyzer::SR;
 $prog = [['C', [0, 4, 7]], ['Am', [9, 0, 4]], ['F', [5, 9, 0]], ['G', [7, 11, 2]]];
 $bpm = 100.0; $barSec = 2.4;
@@ -61,6 +96,24 @@ check('key is C major', $r['key']['name'] === 'C major', $r['key']['name']);
 check('tempo within 5% of 100 BPM (or a clean half/double)', in_array(true, array_map(fn($m) => abs($r['tempo'] - 100 * $m) < 5 * $m, [0.5, 1, 2]), true), (string)$r['tempo']);
 check('duration is 38.4 s', abs($r['duration'] - 38.4) < 0.05, (string)$r['duration']);
 echo "  (analysis took " . round($secs, 1) . " s for 38 s of audio, memory peak " . round(memory_get_peak_usage() / 1048576) . " MB)\n";
+
+echo "Band-style song: bass, melody, drums, two chords per bar (G D Em C, 16 chords)\n";
+$M = fn(string $n, int $r, array $iv) => [$n, $r, $iv];
+$seq = [];
+foreach (range(1, 4) as $_) foreach ([['G', 7, [0, 4, 7]], ['D', 2, [0, 4, 7]], ['Em', 4, [0, 3, 7]], ['C', 0, [0, 4, 7]]] as $c) $seq[] = $c;
+$rb = ChordAnalyzer::analyzePcm(band($seq, $sr, 110.0, 2), $sr);
+$beatSec = 60 / 110; $chordSec = 2 * $beatSec; $okTime = 0; $total = 0; $okRoot = 0;
+$rootOf = fn(string $c): string => preg_match('/^[A-G][#b]?/', $c, $m) ? $m[0] : '';
+for ($t = 0.1; $t < 16 * $chordSec - 0.2; $t += 0.1) {
+    $truth = $seq[(int)($t / $chordSec)][0]; $found = 'N';
+    foreach ($rb['chords'] as $d) if ($d['start'] <= $t && $t < $d['end']) { $found = $d['chord']; break; }
+    $total++; if ($found === $truth) $okTime++; if ($rootOf($found) === $rootOf($truth)) $okRoot++;
+}
+echo "  detected: " . implode(' ', array_column($rb['chords'], 'chord')) . "\n";
+check('at least 70% of the song has exactly the right chord', $okTime / $total >= 0.70, round(100 * $okTime / $total) . '%');
+check('at least 85% has the right root', $okRoot / $total >= 0.85, round(100 * $okRoot / $total) . '%');
+check('finds the fast changes: 12 to 24 chord segments for 16 real chords', count($rb['chords']) >= 12 && count($rb['chords']) <= 24, (string)count($rb['chords']));
+check('key is G major and tempo is about 110', $rb['key']['name'] === 'G major' && abs($rb['tempo'] - 110) < 6, $rb['key']['name'] . ' ' . $rb['tempo']);
 
 echo "Detuned recording (+30 cents) and transposed (up 2 semitones to D major)\n";
 $r2 = ChordAnalyzer::analyzePcm(synth($prog, $sr, $bpm, 8, 30.0, 2), $sr);

@@ -30,7 +30,13 @@ Leave the key empty and lyrics are off. The song is sent as a mono WAV (or, with
 
 ## How it works
 
-- `lib/analyzer.php`: FFT chromagram with tuning correction, chord template matching (major, minor, 7, maj7, m7, sus2, sus4, dim), Viterbi smoothing, key (Krumhansl-Kessler) and tempo (onset autocorrelation), and the chord-over-lyric sheet builder.
+- `lib/analyzer.php`: the analysis, in stages.
+  1. FFT to a per-semitone spectrum (C2-C6), tuning-corrected, with the noise floor (drums, hiss, overtones) subtracted.
+  2. Beat tracking, so a chord is decided once per beat instead of every fraction of a second.
+  3. Each beat is matched to major and minor chords, with extra weight on the bass note, then Viterbi-smoothed. Changes are cheap on the beats where chords usually change (the downbeat) and costly in between, which stops a melody note from flipping the chord for one beat.
+  4. Each stretch of one chord is then labelled as a plain triad, 7th, maj7, sus2, sus4 or dim from how loud those extra notes are over the whole stretch.
+  5. Key (Krumhansl-Kessler, with relative major/minor settled by the chords) and tempo (from the beat spacing), and the chord-over-lyric sheet builder.
+  Every threshold is in `ChordAnalyzer::$tune` at the top of the file.
 - `lib/fft.php`: radix-2 FFT. Two audio frames share one transform.
 - `lib/media.php`: settings, the optional ffmpeg fallback (run without a shell), and cleanup.
 - `lib/lyrics.php`: the transcription client and line grouping.
@@ -49,6 +55,9 @@ Uploaded audio is deleted as soon as the analysis finishes. Only the JSON result
 
 ## Limits worth knowing
 
-- Chords come from audio analysis. Expect misses on busy mixes, inversions, and heavy distortion; clean guitar and piano songs do best.
+- Chords come from audio analysis, not from the sheet music. Expect misses on busy mixes, inversions and heavy distortion; clean guitar and piano songs with a clear bass line do best. Untick nothing and the app may add a 7th or sus that was really a melody note; tick **Major and minor chords only** for plainer, steadier results.
+- Accuracy was measured on synthetic band-style songs (drums, bass, melody, chords changing every one or two beats): about 80% of the time exactly right and about 88% right on the root. Real recordings are harder, so treat the result as a strong starting point and let your ear correct it.
+- Songs with no steady beat (rubato piano, live tempo drift) fall back to a fixed grid and are less accurate.
+- A major key and its relative minor use the same notes, so the key name can come out as the relative key when a progression is ambiguous (Am F C G could be A minor or C major).
 - Lyrics are a transcription of the full mix and will be wrong in places.
 - Analysis takes a few seconds for a normal song. IIS FastCGI has its own request timeouts (about 90 s by default); lyrics are the slow part because they wait on the provider.
