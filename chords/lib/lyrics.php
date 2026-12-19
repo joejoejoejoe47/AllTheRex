@@ -5,12 +5,13 @@ require_once __DIR__ . '/media.php';
 
 /**
  * Lyrics via any OpenAI-compatible speech-to-text endpoint (OpenAI whisper-1, Groq, a self-hosted
- * faster-whisper server, ...). The audio is re-encoded to a small mono MP3 first, so the upload to
- * the provider is a few MB. The API key stays on the server.
+ * faster-whisper server, ...). The audio is sent as a small mono MP3 (ffmpeg) or a mono WAV (browser-decoded
+ * audio). The API key stays on the server.
  */
 final class ChordLyrics
 {
     /**
+     * From an uploaded audio file, re-encoded by ffmpeg to a small mono MP3 (needs ffmpeg).
      * @return array<int,array{start:float,end:float,text:string,words:array}>
      */
     public static function transcribe(array $cfg, string $audioPath, string $workDir): array
@@ -21,10 +22,35 @@ final class ChordLyrics
             '-t', (string)(int)$cfg['max_seconds'], '-vn', '-ac', '1', '-ar', '16000', '-b:a', '32k', $small,
         ], 180);
         if ($code !== 0 || !is_file($small)) throw new RuntimeException('could not prepare the audio');
-        if (filesize($small) > 24 * 1024 * 1024) { @unlink($small); throw new RuntimeException('the audio is too long for the transcription service'); }
+        try { return self::send($cfg, $small, 'audio/mpeg', 'audio.mp3'); }
+        finally { @unlink($small); }
+    }
 
+    /**
+     * From the 8 kHz mono audio the browser decoded (no ffmpeg needed): wrap it in a WAV header.
+     * 8 kHz still carries the singing voice; it is just less crisp than 16 kHz.
+     */
+    public static function transcribePcm(array $cfg, string $pcm, string $workDir, int $sr = 8000): array
+    {
+        $wav = $workDir . DIRECTORY_SEPARATOR . 'lyrics.wav';
+        if (file_put_contents($wav, self::wavFromPcm($pcm, $sr)) === false) throw new RuntimeException('could not prepare the audio');
+        try { return self::send($cfg, $wav, 'audio/wav', 'audio.wav'); }
+        finally { @unlink($wav); }
+    }
+
+    /** RIFF/WAVE header + 16-bit mono PCM samples. */
+    public static function wavFromPcm(string $pcm, int $sr): string
+    {
+        $n = strlen($pcm);
+        return 'RIFF' . pack('V', 36 + $n) . 'WAVE' . 'fmt ' . pack('VvvVVvv', 16, 1, 1, $sr, $sr * 2, 2, 16)
+             . 'data' . pack('V', $n) . $pcm;
+    }
+
+    private static function send(array $cfg, string $file, string $mime, string $name): array
+    {
+        if (filesize($file) > 24 * 1024 * 1024) throw new RuntimeException('the audio is too long for the transcription service');
         $fields = [
-            'file' => new CURLFile($small, 'audio/mpeg', 'audio.mp3'),
+            'file' => new CURLFile($file, $mime, $name),
             'model' => $cfg['lyrics_model'],
             'response_format' => 'verbose_json',
             'timestamp_granularities[]' => 'word',
@@ -46,7 +72,6 @@ final class ChordLyrics
         $http = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $curlErr = curl_errno($ch);
         curl_close($ch);
-        @unlink($small);
 
         // Never echo the provider's message: it can contain pieces of the API key.
         if ($body === false) throw new RuntimeException("the transcription service could not be reached (curl error $curlErr)");

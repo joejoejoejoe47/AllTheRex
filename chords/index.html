@@ -265,13 +265,13 @@
     const e = $("error"); e.textContent = msg; e.hidden = !msg;
   }
 
-  let MAX_MB = 25;
+  let MAX_MB = 25, MAX_SEC = 600, serverFfmpeg = false;
 
   async function loadConfig() {
     try {
       const res = await fetch("api.php?action=config", { cache: "no-store" });
       const cfg = await res.json();
-      MAX_MB = cfg.max_mb || MAX_MB;
+      MAX_MB = cfg.max_mb || MAX_MB; MAX_SEC = cfg.max_seconds || MAX_SEC; serverFfmpeg = !!cfg.ffmpeg;
       $("dropHint").textContent = `MP3, WAV, M4A, FLAC or OGG, up to ${MAX_MB} MB. Your file is deleted as soon as it has been analyzed.`;
       if (cfg.lyrics) {
         $("lyricsLabel").hidden = false;
@@ -280,12 +280,33 @@
       } else {
         $("optLyrics").checked = false;
       }
-      if (!cfg.ffmpeg) showError("Audio decoding is not set up on this server yet, so uploads will fail until ffmpeg is installed.");
     } catch (e) { /* the upload call reports any real problem */ }
   }
 
   async function readJson(res) {
     try { return await res.json(); } catch (e) { return {}; }
+  }
+
+  /* Decode any song the browser can play to mono 16-bit 8 kHz samples (what the server analyzes).
+     A 4-minute song becomes about 4 MB, so this is also a smaller upload than the original file. */
+  async function decodeToPcm(file) {
+    const Ctx = window.AudioContext || window.webkitAudioContext, Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Ctx || !Off) throw new Error("no Web Audio");
+    const ctx = new Ctx();
+    let buf;
+    try {
+      const bytes = await file.arrayBuffer();
+      buf = await new Promise((ok, no) => { const p = ctx.decodeAudioData(bytes, ok, no); if (p && p.catch) p.catch(no); });
+    } finally { if (ctx.close) ctx.close().catch(() => {}); }
+    const SR = 8000, secs = Math.min(buf.duration, MAX_SEC);
+    const off = new Off(1, Math.max(1, Math.ceil(secs * SR)), SR);   // mono, so channels are mixed down
+    const src = off.createBufferSource(); src.buffer = buf;
+    const lp = off.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3400;   // avoid aliasing
+    src.connect(lp); lp.connect(off.destination); src.start(0);
+    const out = await off.startRendering();
+    const f = out.getChannelData(0), i16 = new Int16Array(f.length);
+    for (let i = 0; i < f.length; i++) { const v = Math.max(-1, Math.min(1, f[i])); i16[i] = v < 0 ? v * 32768 : v * 32767; }
+    return i16.buffer;
   }
 
   async function start(file) {
@@ -303,7 +324,16 @@
 
     try {
       const up = new FormData();
-      up.append("file", file);
+      let pcm = null;
+      try {
+        $("pStage").textContent = "Reading the audio";
+        pcm = await decodeToPcm(file);
+      } catch (e) {
+        if (!serverFfmpeg) throw new Error("Your browser could not read that file. Try an MP3 or WAV, or use Chrome, Edge, Firefox or Safari.");
+      }
+      if (pcm) { up.append("file", new Blob([pcm], { type: "application/octet-stream" }), "audio.pcm"); up.append("format", "pcm8k"); }
+      else { up.append("file", file); }      // browser could not decode it; the server's ffmpeg will
+      $("pStage").textContent = "Uploading";
       const upRes = await fetch("api.php?action=upload", { method: "POST", body: up });
       const upJson = await readJson(upRes);
       if (!upRes.ok || !upJson.job_id) throw new Error(upJson.error || "The upload failed. Try again.");

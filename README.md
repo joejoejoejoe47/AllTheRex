@@ -49,4 +49,4 @@ are flagged "Already added". Manual entry remains as a fallback. Code: `lib/look
 
 ## Chord Finder
 
-`chords/` is a separate tool: upload an MP3 and get its chords, key and tempo (and lyrics if a transcription key is configured). It needs ffmpeg on the server. Setup and details in `chords/README.md`.
+`chords/` is a separate tool: upload an MP3 and get its chords, key and tempo (and lyrics if a transcription key is configured). The browser decodes the audio, so the server needs no extra software. Setup and details in `chords/README.md`.

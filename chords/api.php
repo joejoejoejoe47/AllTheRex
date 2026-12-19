@@ -84,13 +84,15 @@ function rate_limited(array $cfg): bool
 $action = $_GET['action'] ?? '';
 
 if ($action === 'config') {
-    $ok = chords_ffmpeg_ok($cfg);
+    $ff = chords_ffmpeg_status($cfg);
     $lyrics = chords_lyrics_enabled($cfg);
     out([
-        'ffmpeg' => $ok,
-        'lyrics' => $lyrics && $ok,
+        'ffmpeg' => $ff === 'ok',
+        'ffmpeg_status' => $ff,          // ok | proc_open_disabled | not_found. Optional: browsers decode MP3 themselves.
+        'lyrics' => $lyrics,
         'lyrics_host' => $lyrics ? (parse_url($cfg['lyrics_api_url'], PHP_URL_HOST) ?: '') : '',
         'max_mb' => (int)$cfg['max_upload_mb'],
+        'max_seconds' => (int)$cfg['max_seconds'],
     ]);
 }
 
@@ -105,9 +107,18 @@ if ($action === 'upload') {
     }
     if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) fail('The upload failed. Try again.');
     if ($f['size'] > $cfg['max_upload_mb'] * 1048576) fail('That file is over ' . (int)$cfg['max_upload_mb'] . ' MB. Upload a smaller file.', 413);
-    $ext = strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION));
-    if (!in_array($ext, ['mp3', 'wav', 'm4a', 'flac', 'ogg'], true)) fail('Upload an MP3, WAV, M4A, FLAC or OGG file.');
-    if (!chords_ffmpeg_ok($cfg)) fail('Audio decoding is not set up on this server (ffmpeg was not found).', 503);
+    // 'pcm8k' = the browser already decoded the song to mono 16-bit 8 kHz samples; no ffmpeg needed.
+    $isPcm = ($_POST['format'] ?? '') === 'pcm8k';
+    if ($isPcm) {
+        $ext = 'pcm';
+        $maxBytes = ((int)$cfg['max_seconds'] + 2) * ChordAnalyzer::SR * 2;
+        if ($f['size'] > $maxBytes) fail('That song is too long. Only the first ' . (int)($cfg['max_seconds'] / 60) . ' minutes can be analyzed.', 413);
+        if ($f['size'] < 2 || $f['size'] % 2 !== 0) fail('The audio did not arrive intact. Try again.');
+    } else {
+        $ext = strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['mp3', 'wav', 'm4a', 'flac', 'ogg'], true)) fail('Upload an MP3, WAV, M4A, FLAC or OGG file.');
+        if (!chords_ffmpeg_ok($cfg)) fail('This server cannot read that file type directly. Use a current browser (Chrome, Edge, Firefox or Safari) and try again, or ask the site owner to install ffmpeg.', 503);
+    }
     if (rate_limited($cfg)) fail('You have reached the limit of ' . (int)$cfg['jobs_per_hour_per_ip'] . ' analyses per hour. Try again later.', 429);
 
     if (!is_dir($jobsDir) && !@mkdir($jobsDir, 0700, true)) fail('The server could not create its work folder.', 500);
@@ -151,17 +162,23 @@ if ($action === 'run') {
     };
     $audio = $dir . DIRECTORY_SEPARATOR . 'upload.' . $job['ext'];
     try {
-        $progress('Decoding audio', 0.08);
-        $pcm = chords_decode_pcm($cfg, $audio, $dir . DIRECTORY_SEPARATOR . 'audio.raw');
+        $progress('Reading audio', 0.08);
+        $pcm = $job['ext'] === 'pcm'
+            ? (string)file_get_contents($audio)
+            : chords_decode_pcm($cfg, $audio, $dir . DIRECTORY_SEPARATOR . 'audio.raw');
         $result = ChordAnalyzer::analyzePcm($pcm, ChordAnalyzer::SR, $extended, $progress);
-        unset($pcm);
 
         $lyrics = []; $lyricsError = null;
         if ($wantLyrics) {
             $progress('Transcribing lyrics', 0.95);
-            try { $lyrics = ChordLyrics::transcribe($cfg, $audio, $dir); }
+            try {
+                $lyrics = $job['ext'] === 'pcm'
+                    ? ChordLyrics::transcribePcm($cfg, $pcm, $dir, ChordAnalyzer::SR)
+                    : ChordLyrics::transcribe($cfg, $audio, $dir);
+            }
             catch (Throwable $e) { $lyricsError = 'Lyrics could not be transcribed: ' . $e->getMessage() . '.'; }
         }
+        unset($pcm);
         $result['lyrics'] = $lyrics;
         $result['lyrics_error'] = $lyricsError;
         $result['sheet'] = ChordAnalyzer::buildSheet($result['chords'], $lyrics);

@@ -71,8 +71,18 @@ function chords_run(array $cmd, int $timeout = 180): array
 
 function chords_ffmpeg_ok(array $cfg): bool
 {
+    return chords_ffmpeg_status($cfg) === 'ok';
+}
+
+/** 'ok', 'proc_open_disabled' or 'not_found' (not found, not runnable, or not on the PATH PHP sees). */
+function chords_ffmpeg_status(array $cfg): string
+{
+    static $cache = [];
+    $key = (string)$cfg['ffmpeg'];
+    if (isset($cache[$key])) return $cache[$key];
+    if (!function_exists('proc_open')) return $cache[$key] = 'proc_open_disabled';
     [$code] = chords_run([$cfg['ffmpeg'], '-version'], 10);
-    return $code === 0;
+    return $cache[$key] = ($code === 0 ? 'ok' : 'not_found');
 }
 
 /** Decode any audio file to mono 8 kHz s16le and return it as a string. */

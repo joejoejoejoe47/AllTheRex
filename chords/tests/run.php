@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Not needed on the server; safe to leave out of deployment.
  */
 require __DIR__ . '/../lib/analyzer.php';
+require __DIR__ . '/../lib/lyrics.php';
 
 $pass = 0; $fail = 0;
 function check(string $name, bool $ok, string $detail = ''): void {
@@ -99,6 +100,15 @@ check('10 chords make rows of 4, 4 and 2', array_map(fn($r) => count($r['items']
 check('only the first row of a stretch is marked first', array_column($rows, 'first') === [true, false, false]);
 check('each row runs from its first chord to its last', abs($rows[1]['start'] - 9.6) < 0.01 && abs($rows[1]['end'] - 19.2) < 0.01, "{$rows[1]['start']}-{$rows[1]['end']}");
 check('rows are contiguous so one row is always highlighted', abs($rows[0]['end'] - $rows[1]['start']) < 0.01 && abs($rows[1]['end'] - $rows[2]['start']) < 0.01);
+
+echo "Lyrics audio built from browser-decoded samples (no ffmpeg)\n";
+$samples = pack('s*', 0, 1000, -1000, 32767);
+$wav = ChordLyrics::wavFromPcm($samples, 8000);
+$h = unpack('a4riff/Vsize/a4wave/a4fmt/Vfmtlen/vtype/vch/Vrate/Vbyterate/valign/vbits/a4data/Vlen', $wav);
+check('valid RIFF/WAVE header', $h['riff'] === 'RIFF' && $h['wave'] === 'WAVE' && $h['fmt'] === 'fmt ' && $h['data'] === 'data');
+check('mono 16-bit PCM at 8000 Hz', $h['type'] === 1 && $h['ch'] === 1 && $h['rate'] === 8000 && $h['bits'] === 16 && $h['byterate'] === 16000);
+check('sizes match the samples', $h['len'] === 8 && $h['size'] === 36 + 8 && strlen($wav) === 44 + 8);
+check('samples follow the header unchanged', substr($wav, 44) === $samples);
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);
