@@ -55,7 +55,7 @@ Uploaded audio is deleted as soon as the analysis finishes. Only the JSON result
 
 ## Limits worth knowing
 
-- Chords come from audio analysis, not from the sheet music. Expect misses on busy mixes, inversions and heavy distortion; clean guitar and piano songs with a clear bass line do best. Untick nothing and the app may add a 7th or sus that was really a melody note; tick **Major and minor chords only** for plainer, steadier results.
+- Chords come from audio analysis, not from the sheet music. Expect misses on busy mixes, inversions and heavy distortion; clean guitar and piano songs with a clear bass line do best. By default the app may label a chord as a 7th or sus when the extra note was really the melody; tick **Major and minor chords only** for plainer, steadier results.
 - Accuracy was measured on synthetic band-style songs (drums, bass, melody, chords changing every one or two beats): about 80% of the time exactly right and about 88% right on the root. Real recordings are harder, so treat the result as a strong starting point and let your ear correct it.
 - Songs with no steady beat (rubato piano, live tempo drift) fall back to a fixed grid and are less accurate.
 - A major key and its relative minor use the same notes, so the key name can come out as the relative key when a progression is ambiguous (Am F C G could be A minor or C major).
